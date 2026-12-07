@@ -1,0 +1,50 @@
+{
+  "id": "sparks",
+  "loop": false,
+  "unscaledTime": true,
+  "rainbow": false,
+  "duration": 0.5,
+  "emission": 0,
+  "maxParticles": 350,
+  "burst": 65,
+  "lifetimeMin": 0.4,
+  "lifetimeMax": 1.2,
+  "rotationMin": -20,
+  "rotationMax": 20,
+  "opacity": 0.9,
+  "fadeIn": 0.02,
+  "fadeOut": 0.85,
+  "endSize": 0,
+  "color": {
+    "r": 1,
+    "g": 0.7,
+    "b": 0.2,
+    "a": 1
+  },
+  "texture": "spark",
+  "textureResource": "",
+  "noiseFrequency": 0.4,
+  "sizeMin": 2.5,
+  "sizeMax": 10.0,
+  "width": 10.0,
+  "height": 10.0,
+  "radius": 10.0,
+  "noise": 0,
+  "velocityMin": {
+    "x": -400,
+    "y": -400
+  },
+  "velocityMax": {
+    "x": 400,
+    "y": 400
+  },
+  "emitterOffset": {
+    "x": 0,
+    "y": 0
+  },
+  "acceleration": {
+    "x": 0,
+    "y": -0.0
+  },
+  "shape": "box"
+}

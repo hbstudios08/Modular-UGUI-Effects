@@ -1,0 +1,48 @@
+using UnityEngine;
+namespace ModularUISprites
+{
+    public class ShadowLayer : ISpriteLayer
+    {
+        public int Order=>0;
+        public Color Apply(Color below,PixelContext p,SpriteRecipe r)
+        { if(!r.shadowEnabled)return below; float d=p.Shape.Distance(p.Position-r.shadowOffset,p.Half,r); return SpriteMath.Over(below,r.shadowColor,1-Mathf.SmoothStep(0,1,Mathf.Clamp01(d/Mathf.Max(.01f,r.shadowRadius)))); }
+    }
+    public class GlowLayer : ISpriteLayer
+    {
+        public int Order=>10;
+        public Color Apply(Color below,PixelContext p,SpriteRecipe r)
+        { if(!r.glowEnabled)return below; float f=Mathf.Clamp01(1-Mathf.Abs(p.Distance)/Mathf.Max(.01f,r.glowRadius)); return SpriteMath.Over(below,r.glowColor,f*f); }
+    }
+    public class BodyLayer : ISpriteLayer
+    {
+        public int Order=>20;
+        public Color Apply(Color below,PixelContext p,SpriteRecipe r)
+        {
+            float outer=SpriteMath.Coverage(p.Distance,r.feather), inner=SpriteMath.Coverage(p.Distance+Mathf.Max(0,r.borderWidth),r.feather);
+            if(r.fillEnabled) below=SpriteMath.Over(below,p.Fill.Sample(p.UV,r,false),inner);
+            if(r.borderWidth>0) below=SpriteMath.Over(below,p.BorderFill.Sample(p.UV,r,true),Mathf.Max(0,outer-inner));
+            return below;
+        }
+    }
+    public static class SpriteRendererCore
+    {
+        public static Texture2D Generate(SpriteRecipe r,int limit=2048)
+        {
+            int w=Mathf.Clamp(r.width,8,2048),h=Mathf.Clamp(r.height,8,2048);
+            float scale=Mathf.Min(1f,Mathf.Max(8,limit)/(float)Mathf.Max(w,h));
+            int tw=Mathf.Max(1,Mathf.RoundToInt(w*scale)),th=Mathf.Max(1,Mathf.RoundToInt(h*scale));
+            var half=new Vector2(Mathf.Max(.5f,w*.5f-r.padding),Mathf.Max(.5f,h*.5f-r.padding));
+            var shape=SpriteModules.Shape(r.shape); var fill=SpriteModules.Fill(r.fill); var border=SpriteModules.Fill(r.borderFill);
+            var pixels=new Color32[tw*th];
+            for(int y=0;y<th;y++)for(int x=0;x<tw;x++)
+            {
+                Vector2 uv=new Vector2((x+.5f)/tw,(y+.5f)/th), pos=new Vector2((uv.x-.5f)*w,(uv.y-.5f)*h);
+                var p=new PixelContext{Position=pos,UV=uv,Half=half,Shape=shape,Distance=shape.Distance(pos,half,r),Fill=fill,BorderFill=border};
+                Color c=Color.clear;
+                foreach(var layer in SpriteModules.Layers)c=layer.Apply(c,p,r);
+                pixels[y*tw+x]=c;
+            }
+            var tex=new Texture2D(tw,th,TextureFormat.RGBA32,false);tex.SetPixels32(pixels);tex.Apply();tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Bilinear;tex.hideFlags=HideFlags.HideAndDontSave;return tex;
+        }
+    }
+}

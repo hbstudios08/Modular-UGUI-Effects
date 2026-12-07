@@ -1,0 +1,50 @@
+{
+  "id": "bubbles",
+  "loop": true,
+  "unscaledTime": true,
+  "rainbow": false,
+  "duration": 10,
+  "emission": 12,
+  "maxParticles": 100,
+  "burst": 0,
+  "lifetimeMin": 4,
+  "lifetimeMax": 8,
+  "rotationMin": -20,
+  "rotationMax": 20,
+  "opacity": 0.6,
+  "fadeIn": 0.1,
+  "fadeOut": 0.85,
+  "endSize": 1,
+  "color": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "texture": "ring",
+  "textureResource": "",
+  "noiseFrequency": 0.4,
+  "sizeMin": 8.0,
+  "sizeMax": 22.0,
+  "width": 1500,
+  "height": 10.0,
+  "radius": 10.0,
+  "noise": 15.0,
+  "velocityMin": {
+    "x": -20.0,
+    "y": 50.0
+  },
+  "velocityMax": {
+    "x": 20.0,
+    "y": 150.0
+  },
+  "emitterOffset": {
+    "x": 0,
+    "y": 0
+  },
+  "acceleration": {
+    "x": 0,
+    "y": -0.0
+  },
+  "shape": "bottom"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "golden_border_trail",
+  "loop": true,
+  "unscaledTime": true,
+  "duration": 10,
+  "opacity": 1,
+  "color": {
+    "r": 1,
+    "g": 0.73,
+    "b": 0.19,
+    "a": 1
+  },
+  "sizeMin": 8,
+  "sizeMax": 18,
+  "width": 0,
+  "height": 0,
+  "radius": 0,
+  "noise": 0,
+  "velocityMin": {
+    "x": 0,
+    "y": 0
+  },
+  "velocityMax": {
+    "x": 0,
+    "y": 0
+  },
+  "emitterOffset": {
+    "x": 0,
+    "y": 0
+  },
+  "acceleration": {
+    "x": 0,
+    "y": 0
+  },
+  "shape": "rectangle",
+  "texture": "goldspark",
+  "pathSpeed": 400,
+  "cornerRadius": 0,
+  "borderOffset": 0,
+  "headSize": 42,
+  "startPosition": 0,
+  "clockwise": true,
+  "emission": 100,
+  "lifetimeMin": 0.15,
+  "lifetimeMax": 0.32
+}

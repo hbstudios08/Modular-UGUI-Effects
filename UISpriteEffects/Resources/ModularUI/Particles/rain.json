@@ -1,0 +1,50 @@
+{
+  "id": "rain",
+  "loop": true,
+  "unscaledTime": true,
+  "rainbow": false,
+  "duration": 10,
+  "emission": 80,
+  "maxParticles": 300,
+  "burst": 0,
+  "lifetimeMin": 2,
+  "lifetimeMax": 3,
+  "rotationMin": -20,
+  "rotationMax": 20,
+  "opacity": 0.9,
+  "fadeIn": 0.1,
+  "fadeOut": 0.85,
+  "endSize": 1,
+  "color": {
+    "r": 0.55,
+    "g": 0.8,
+    "b": 1,
+    "a": 1
+  },
+  "texture": "circle",
+  "textureResource": "",
+  "noiseFrequency": 0.4,
+  "sizeMin": 2.5,
+  "sizeMax": 5.5,
+  "width": 2000,
+  "height": 10.0,
+  "radius": 10.0,
+  "noise": 0,
+  "velocityMin": {
+    "x": -70.0,
+    "y": -600
+  },
+  "velocityMax": {
+    "x": -30.0,
+    "y": -400
+  },
+  "emitterOffset": {
+    "x": 0,
+    "y": 0
+  },
+  "acceleration": {
+    "x": 0,
+    "y": -0.0
+  },
+  "shape": "top"
+}

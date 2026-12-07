@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "color",
+      "json": "{\"enabled\":true,\"saturation\":0.85}"
+    },
+    {
+      "id": "gradient",
+      "json": "{\"enabled\":false}"
+    },
+    {
+      "id": "glow",
+      "json": "{\"enabled\":false}"
+    },
+    {
+      "id": "blur",
+      "json": "{\"enabled\":true,\"radius\":2.5}"
+    },
+    {
+      "id": "outline",
+      "json": "{\"enabled\":false}"
+    },
+    {
+      "id": "shadow",
+      "json": "{\"enabled\":false}"
+    },
+    {
+      "id": "shine",
+      "json": "{\"enabled\":false}"
+    },
+    {
+      "id": "dissolve",
+      "json": "{\"enabled\":false}"
+    },
+    {
+      "id": "pulse",
+      "json": "{\"enabled\":false}"
+    }
+  ]
+}

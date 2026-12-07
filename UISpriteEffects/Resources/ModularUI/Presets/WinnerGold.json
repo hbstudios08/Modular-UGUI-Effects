@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "color",
+      "json": "{\"enabled\":true}"
+    },
+    {
+      "id": "gradient",
+      "json": "{\"enabled\":false}"
+    },
+    {
+      "id": "glow",
+      "json": "{\"enabled\":true,\"color\":{\"r\":1.0,\"g\":0.7568627450980392,\"b\":0.12549019607843137,\"a\":1.0},\"radius\":14,\"intensity\":2}"
+    },
+    {
+      "id": "blur",
+      "json": "{\"enabled\":false}"
+    },
+    {
+      "id": "outline",
+      "json": "{\"enabled\":true,\"color\":{\"r\":1.0,\"g\":0.9019607843137255,\"b\":0.45098039215686275,\"a\":1.0},\"width\":3}"
+    },
+    {
+      "id": "shadow",
+      "json": "{\"enabled\":false}"
+    },
+    {
+      "id": "shine",
+      "json": "{\"enabled\":true,\"intensity\":0.8,\"cyclesPerSecond\":0.5}"
+    },
+    {
+      "id": "dissolve",
+      "json": "{\"enabled\":false}"
+    },
+    {
+      "id": "pulse",
+      "json": "{\"enabled\":true,\"minimumOpacity\":0.94,\"minimumBrightness\":1,\"maximumBrightness\":1.25,\"cyclesPerSecond\":0.8}"
+    }
+  ]
+}

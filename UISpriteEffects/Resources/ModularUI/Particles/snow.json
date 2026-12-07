@@ -1,0 +1,50 @@
+{
+  "id": "snow",
+  "loop": true,
+  "unscaledTime": true,
+  "rainbow": false,
+  "duration": 10,
+  "emission": 30,
+  "maxParticles": 350,
+  "burst": 0,
+  "lifetimeMin": 8,
+  "lifetimeMax": 12,
+  "rotationMin": -20,
+  "rotationMax": 20,
+  "opacity": 0.9,
+  "fadeIn": 0.1,
+  "fadeOut": 0.85,
+  "endSize": 1,
+  "color": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "texture": "soft",
+  "textureResource": "",
+  "noiseFrequency": 0.4,
+  "sizeMin": 3.0,
+  "sizeMax": 10.0,
+  "width": 2000,
+  "height": 10.0,
+  "radius": 10.0,
+  "noise": 15.0,
+  "velocityMin": {
+    "x": -15.0,
+    "y": -150.0
+  },
+  "velocityMax": {
+    "x": 15.0,
+    "y": -80.0
+  },
+  "emitterOffset": {
+    "x": 0,
+    "y": 0
+  },
+  "acceleration": {
+    "x": 0,
+    "y": -0.0
+  },
+  "shape": "top"
+}

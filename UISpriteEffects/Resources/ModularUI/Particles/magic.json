@@ -1,0 +1,50 @@
+{
+  "id": "magic",
+  "loop": true,
+  "unscaledTime": true,
+  "rainbow": false,
+  "duration": 10,
+  "emission": 22,
+  "maxParticles": 140,
+  "burst": 0,
+  "lifetimeMin": 1,
+  "lifetimeMax": 3,
+  "rotationMin": -20,
+  "rotationMax": 20,
+  "opacity": 0.9,
+  "fadeIn": 0.1,
+  "fadeOut": 0.85,
+  "endSize": 0,
+  "color": {
+    "r": 0.75,
+    "g": 0.4,
+    "b": 1,
+    "a": 1
+  },
+  "texture": "diamond",
+  "textureResource": "",
+  "noiseFrequency": 0.4,
+  "sizeMin": 3.0,
+  "sizeMax": 10.0,
+  "width": 20.0,
+  "height": 20.0,
+  "radius": 10.0,
+  "noise": 15.0,
+  "velocityMin": {
+    "x": -150.0,
+    "y": -150.0
+  },
+  "velocityMax": {
+    "x": 150.0,
+    "y": 150.0
+  },
+  "emitterOffset": {
+    "x": 0,
+    "y": 0
+  },
+  "acceleration": {
+    "x": 0,
+    "y": -0.0
+  },
+  "shape": "box"
+}
