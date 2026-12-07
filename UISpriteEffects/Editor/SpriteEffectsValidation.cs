@@ -21,7 +21,7 @@ namespace ModularUIEffects
                     var modules=EffectPresetData.Read(EffectPresetData.Write(SpriteEffectRegistry.Defaults()));
                     if(modules.Count!=9)throw new InvalidOperationException("Default preset round-trip failed.");
                     foreach(var module in modules)module.Apply(material,0,module.enabled);
-                    foreach(string name in new[]{"RoyalGold","RoyalSilver","RoyalPurple","PlayerTurn","Offline","WinnerGold","SoftBlur"})
+                    foreach(string name in new[]{"LegacyMetallicGold","RoyalGold","RoyalSilver","RoyalPurple","PlayerTurn","Offline","WinnerGold","SoftBlur"})
                     {
                         var text=Resources.Load<TextAsset>("ModularUI/Presets/"+name);
                         if(text==null)throw new InvalidOperationException("Missing preset: "+name);
@@ -29,7 +29,19 @@ namespace ModularUIEffects
                     }
                 }
                 finally{UnityEngine.Object.DestroyImmediate(material);}
-                Debug.Log("Modular UI Effects: shader properties and seven preset files validated. Visual testing in a Canvas is still required.");
+                var tmpShader=Resources.Load<Shader>("ModularUI/TMPUIEffects");
+                if(tmpShader==null || !tmpShader.isSupported)throw new InvalidOperationException("TMP effects shader missing or unsupported.");
+                var tmpMaterial=new Material(tmpShader);
+                try
+                {
+                    foreach(string property in new[]{"_MainTex","_GradientScale","_FaceColor","_LocalRect","_FxTint","_GradParams","_GlowParams","_BlurParams","_OutlineParams","_ShadowParams","_ShineParams","_DissolveParams","_PulseParams","_Stencil"})
+                        if(!tmpMaterial.HasProperty(property))throw new InvalidOperationException("Missing TMP shader property: "+property);
+                    foreach(var module in SpriteEffectRegistry.Defaults())module.Apply(tmpMaterial,0,module.enabled);
+                    foreach(string name in new[]{"LegacyMetallicGold","RoyalGold","RoyalSilver","RoyalPurple","PlayerTurn","Offline","WinnerGold","SoftBlur"})
+                        foreach(var module in EffectPresetData.Read(Resources.Load<TextAsset>("ModularUI/Presets/"+name).text))module.Apply(tmpMaterial,0,module.enabled);
+                }
+                finally{UnityEngine.Object.DestroyImmediate(tmpMaterial);}
+                Debug.Log("Modular UI Effects: Image and TMP shader properties and eight presets validated. Visual testing in a Canvas is still required.");
             }
             catch(Exception e){Debug.LogException(e);}
         }

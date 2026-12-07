@@ -20,11 +20,11 @@ float3 FxGradient(float2 localUV)
     return lerp(_GradBottom.rgb,_GradTop.rgb,t);
 }
 
-float4 FxStyleBody(float4 c,float2 localUV)
+float4 FxStyleBodyMapped(float4 c,float2 localUV,float2 gradientUV)
 {
     if(_GradParams.x>0)
     {
-        float3 gradient=FxGradient(localUV);
+        float3 gradient=FxGradient(gradientUV);
         c.rgb=lerp(c.rgb,lerp(c.rgb*gradient,gradient,_GradParams.z),_GradParams.x);
     }
     c.rgb=lerp(c.rgb*_FxTint.rgb,_FxTint.rgb,_FxColorParams.x);
@@ -39,6 +39,11 @@ float4 FxStyleBody(float4 c,float2 localUV)
         c.rgb+=_ShineColor.rgb*band*_ShineParams.x*_ShineColor.a;
     }
     return c;
+}
+
+float4 FxStyleBody(float4 c,float2 localUV)
+{
+    return FxStyleBodyMapped(c,localUV,localUV);
 }
 
 float FxHash(float2 p)

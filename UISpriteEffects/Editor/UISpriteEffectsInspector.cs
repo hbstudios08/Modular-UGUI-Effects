@@ -10,7 +10,7 @@ namespace ModularUIEffects
     [CustomEditor(typeof(UISpriteEffects))]
     public sealed class UISpriteEffectsInspector : Editor
     {
-        static readonly string[] Presets = { "RoyalGold", "RoyalSilver", "RoyalPurple", "PlayerTurn", "Offline", "WinnerGold", "SoftBlur" };
+        static readonly string[] Presets = { "LegacyMetallicGold", "RoyalGold", "RoyalSilver", "RoyalPurple", "PlayerTurn", "Offline", "WinnerGold", "SoftBlur" };
         int presetIndex, particlePresetIndex;
         static readonly string[] ParticlePresets = { "snow", "confetti", "sparks", "rain", "bubbles", "magic", "golden_border_trail" };
         UISpriteEffects Effects => (UISpriteEffects)target;
@@ -32,7 +32,8 @@ namespace ModularUIEffects
             EditorGUILayout.PropertyField(serializedObject.FindProperty("animateInEditor"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("useUnscaledTime"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("expandSimpleMesh"));
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("shaderOverride"));
+            if (Effects.IsTextTarget) EditorGUILayout.PropertyField(serializedObject.FindProperty("tmpShaderOverride"));
+            else EditorGUILayout.PropertyField(serializedObject.FindProperty("shaderOverride"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("startupPreset"));
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Effect modules",EditorStyles.boldLabel);
@@ -105,8 +106,13 @@ namespace ModularUIEffects
                 if(GUILayout.Button("Reset Effects")) Edit("Reset effects",Effects.ResetEffects);
                 if(GUILayout.Button("Restart Animation")) Effects.RestartAnimation();
             }
-            if(GUILayout.Button("Bake current look to PNG",GUILayout.Height(28))) SpriteEffectsBaker.Save(Effects);
-            if(Effects.ActiveSprite==null) EditorGUILayout.HelpBox("Assign a sprite to the Image. Spatial effects need a texture with meaningful dimensions.",MessageType.Info);
+            if (!Effects.IsTextTarget && GUILayout.Button("Bake current look to PNG",GUILayout.Height(28))) SpriteEffectsBaker.Save(Effects);
+            if (Effects.IsTextTarget)
+            {
+                EditorGUILayout.HelpBox("TMP SDF: Gradient Mapping = Per Character for the legacy metallic reflection, or Automatic for metallic text. Use white Vertex Color and disable native Color Gradient for accurate preset colors. Enable Extra Padding for glow/outline. Only the primary SDF atlas is styled; fallback fonts, inline sprites and secondary materials keep their original look. Text PNG baking is not supported.",MessageType.Info);
+                if (Effects.TextTarget.fontSharedMaterial == null || !Effects.TextTarget.fontSharedMaterial.HasProperty("_GradientScale")) EditorGUILayout.HelpBox("Assign an SDF font material.",MessageType.Warning);
+            }
+            else if(Effects.ActiveSprite==null) EditorGUILayout.HelpBox("Assign a sprite to the Image. Spatial effects need a texture with meaningful dimensions.",MessageType.Info);
             else if(!Effects.SpatialSupported) EditorGUILayout.HelpBox("Rotated or tightly packed atlas sprites: glow, outline, blur and shadow are disabled. Use a Full Rect sprite and disable atlas rotation/tight packing.",MessageType.Warning);
             if(Effects.Target!=null && (Effects.Target.type!=Image.Type.Simple || Effects.Target.useSpriteMesh)) EditorGUILayout.HelpBox("Outer expansion is available only for Simple Images with Use Sprite Mesh disabled. Sliced/Tiled/Filled images can clip effects or show seams; use transparent padding.",MessageType.Info);
             if(Effects.GetComponent<Mask>()!=null) EditorGUILayout.HelpBox("Place effects on a child Image, not the Mask writer itself.",MessageType.Warning);

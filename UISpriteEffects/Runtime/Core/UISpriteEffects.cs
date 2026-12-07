@@ -3,12 +3,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Sprites;
+using TMPro;
 
 namespace ModularUIEffects
 {
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(Image))]
+    [RequireComponent(typeof(RectTransform))]
     [AddComponentMenu("UI/Effects/Modular Sprite Effects")]
     public sealed class UISpriteEffects : BaseMeshEffect, IMaterialModifier
     {
@@ -17,6 +18,7 @@ namespace ModularUIEffects
         public bool useUnscaledTime = true;
         public bool expandSimpleMesh = true;
         public Shader shaderOverride;
+        public Shader tmpShaderOverride;
         public SpriteEffectPreset startupPreset;
         [SerializeReference] public List<SpriteEffectModule> modules = SpriteEffectRegistry.Defaults();
 
@@ -34,8 +36,14 @@ namespace ModularUIEffects
         Image.Type lastImageType;
         bool lastUseSpriteMesh;
         bool lastExpand;
+        Material lastFontMaterial;
+        Bounds lastTextBounds;
+        readonly TMPTextEffectAdapter tmpAdapter = new TMPTextEffectAdapter();
 
         public Image Target => graphic as Image;
+        public TextMeshProUGUI TextTarget => graphic as TextMeshProUGUI;
+        public RectTransform TargetRect => graphic != null ? graphic.rectTransform : null;
+        public bool IsTextTarget => TextTarget != null;
         public float AnimationTime => animationTime;
         public bool ShouldRender => isActiveAndEnabled && (Application.isPlaying || previewInEditor);
         public Sprite ActiveSprite => Target == null ? null : (Target.overrideSprite != null ? Target.overrideSprite : Target.sprite);
@@ -62,6 +70,7 @@ namespace ModularUIEffects
         protected override void OnDisable()
         {
             particleEngine.Release();
+            tmpAdapter.Detach();
             base.OnDisable();
             if (graphic != null) graphic.SetMaterialDirty();
             ReleaseMaterial();
@@ -70,6 +79,7 @@ namespace ModularUIEffects
         protected override void OnDestroy()
         {
             particleEngine.Release();
+            tmpAdapter.Detach();
             ReleaseMaterial();
             base.OnDestroy();
         }
@@ -82,11 +92,14 @@ namespace ModularUIEffects
 
         void Update()
         {
-            if (Target == null) return;
+            if (Target == null && TextTarget == null) return;
             var sprite = ActiveSprite;
-            var tex = Target.mainTexture;
-            var rect = Target.rectTransform.rect;
-            if (dirty || wasPreview != ShouldRender || lastSprite != sprite || lastTexture != tex || lastRect != rect || lastImageType != Target.type || lastUseSpriteMesh != Target.useSpriteMesh || lastExpand != expandSimpleMesh)
+            var tex = graphic.mainTexture;
+            var rect = TargetRect.rect;
+            bool targetChanged = Target != null
+                ? lastImageType != Target.type || lastUseSpriteMesh != Target.useSpriteMesh
+                : lastFontMaterial != TextTarget.fontSharedMaterial || lastTextBounds != TextTarget.textBounds;
+            if (dirty || wasPreview != ShouldRender || lastSprite != sprite || lastTexture != tex || lastRect != rect || targetChanged || lastExpand != expandSimpleMesh)
                 Refresh();
             double now=Time.realtimeSinceStartupAsDouble;
             float editorDelta=(float)Math.Min(.1,Math.Max(0,now-lastEditorTick));
@@ -103,22 +116,24 @@ namespace ModularUIEffects
         public void Refresh()
         {
             dirty = false;
-            if (Target == null) return;
+            if (Target == null && TextTarget == null) return;
             particleEngine.Sync(this);
+            tmpAdapter.Sync(this);
             wasPreview = ShouldRender;
             lastSprite = ActiveSprite;
-            lastTexture = Target.mainTexture;
-            lastRect = Target.rectTransform.rect;
-            lastImageType = Target.type;
-            lastUseSpriteMesh = Target.useSpriteMesh;
+            lastTexture = graphic.mainTexture;
+            lastRect = TargetRect.rect;
+            if (Target != null) { lastImageType = Target.type; lastUseSpriteMesh = Target.useSpriteMesh; }
+            if (TextTarget != null) { lastFontMaterial = TextTarget.fontSharedMaterial; lastTextBounds = TextTarget.textBounds; }
             lastExpand = expandSimpleMesh;
             if (renderedMaterial != null)
             {
                 ResetPreviouslyApplied(renderedMaterial);
                 if (ShouldRender) { ConfigureGeometryUniforms(renderedMaterial); ApplyModules(renderedMaterial,animationTime); RememberModules(); }
             }
-            Target.SetVerticesDirty();
-            Target.SetMaterialDirty();
+            if (TextTarget != null) TextTarget.havePropertiesChanged = true;
+            graphic.SetVerticesDirty();
+            graphic.SetMaterialDirty();
         }
 
         public void ApplySettings() => Refresh();
@@ -136,11 +151,12 @@ namespace ModularUIEffects
         public void ResumeParticles()=>particleEngine.Resume();
         public void RestartParticles()=>particleEngine.Restart();
 
-        Shader ResolveShader() => shaderOverride != null ? shaderOverride : Resources.Load<Shader>("ModularUI/UISpriteEffects");
+        Shader ResolveShader() => IsTextTarget ? tmpAdapter.ResolveShader(tmpShaderOverride) : (shaderOverride != null ? shaderOverride : Resources.Load<Shader>("ModularUI/UISpriteEffects"));
 
         public Material GetModifiedMaterial(Material baseMaterial)
         {
-            if (!ShouldRender || Target == null || baseMaterial == null || GetComponent<Mask>() != null) return baseMaterial;
+            if (!ShouldRender || (Target == null && TextTarget == null) || baseMaterial == null || GetComponent<Mask>() != null) return baseMaterial;
+            if (IsTextTarget && !tmpAdapter.Supports(baseMaterial)) return baseMaterial;
             var shader = ResolveShader();
             if (shader == null || !shader.isSupported)
             {
@@ -154,6 +170,7 @@ namespace ModularUIEffects
             }
             ResetPreviouslyApplied(renderedMaterial);
             CopyUIState(baseMaterial, renderedMaterial);
+            if (IsTextTarget) tmpAdapter.CopyFontState(baseMaterial, renderedMaterial);
             ConfigureGeometryUniforms(renderedMaterial);
             ApplyModules(renderedMaterial, animationTime);
             RememberModules();
@@ -176,6 +193,7 @@ namespace ModularUIEffects
 
         void ConfigureGeometryUniforms(Material m)
         {
+            if (IsTextTarget) { tmpAdapter.ConfigureGeometry(TextTarget, m); return; }
             var s = ActiveSprite;
             var rect = Target.rectTransform.rect;
             m.SetVector("_SpriteBounds",s != null ? DataUtility.GetOuterUV(s) : new Vector4(0,0,1,1));

@@ -1,3 +1,27 @@
+# Latest handoff: TMP gradient mapping correction
+
+The previous TMP shader used whole-text bounds for all gradient styles. `GradientEffect.mapping` now supports Automatic (metallic TMP = PerCharacter; other TMP styles = EntireGraphic), EntireGraphic, PerCharacter, PerWord and PerLine. The Image shader continues to map the entire Image. `TMPTextEffectAdapter` subscribes to TMP `OnPreRenderText` only for the supported built-in shader and an active mapped gradient. `TMPGradientCoordinates` writes normalized coordinates into the primary glyph UV2 channel using a +2 marker; atlas UV0 and Unity 6 signed SDF scale in UV0.w are unchanged. The shader uses those coordinates only for gradients; shine and dissolve continue using whole-text coordinates. No mesh subdivision. Disabling or changing the mapping detaches and requests TMP regeneration. This uses the Unity 6 TMP vertex layout, not older TMP packages that store scale in UV2.y. Do not combine with other scripts writing UV2. Secondary font materials remain unsupported. PerWord uses TMP word ranges; characters outside them retain per-character mapping. The `LegacyMetallicGold` preset matches the earlier script default palette and screenshot reflection settings (.361/.0616) with other modules disabled. Actual rendering and compilation remain untested; run validation and compare single/multiline text, changing text, masks, toggles, and Image regression in Unity.
+
+# TMP support update
+
+The same `UISpriteEffects` component now supports `Image` and `TextMeshProUGUI` on a Canvas. Requires TextMeshPro (included in recent uGUI packages or installed separately in older Unity versions). Keep the existing TMP font material assigned; the controller supplies a temporary rendering material through `IMaterialModifier`. Do not assign the sprite shader to a TMP font asset. Remove or disable older TMP metallic scripts on the same text.
+
+## Setup
+
+1. Replace the existing UISpriteEffects folder's files in place; preserve existing `.meta` files. Keep the Resources and Shaders directories intact. UISpriteGenerator is unchanged.
+2. Select a TextMeshProUGUI object with an SDF font, attach Modular Sprite Effects, set TMP Vertex Color to white, and disable native Color Gradient. Enable Extra Padding in TMP for spatial effects.
+3. Apply RoyalGold or RoyalSilver in the effects Inspector. Enable Animate In Editor for moving shine. The gradient is evaluated across the text bounds, including multiline text; it is not repeated per character.
+4. Use existing runtime methods such as `ApplyPreset("RoyalGold")`, `SetGlow(Color.yellow, 1.5f, 4f)`, `SetBlur(2f)`, and `PlayParticles("golden_border_trail")`. Particle paths follow the text RectTransform, not glyph contours. For a tight border, size the RectTransform around the text.
+
+## TMP adapter limitations and verification
+
+- Supports primary SDF atlas material in TextMeshProUGUI, not 3D TMP, bitmap fonts, fallback/submesh materials, inline sprites, or secondary material tags. Those secondary materials remain native.
+- Dedicated shader evaluates SDF coverage and shared color/gradient/shine/dissolve/pulse functions; glow, outline and blur use bounded SDF threshold changes, shadow and directional blur use small atlas offsets. Effect radii are atlas pixels and capped by the SDF range. Wide glow/outline can clip to glyph quads; Extra Padding helps but is not unlimited. Native outlines/underlays/face textures and other advanced TMP shader effects are not reproduced by the replacement rendering shader. Original font asset/material are not modified.
+- Shared preset schema and module API are unchanged. Image baking remains supported; text PNG baking is intentionally unavailable. Native particles remain independent of shader rendering.
+- Run Tools > Modular UI > Validate Effects Installation, then visually test text, rich text, font changes, masking, resize, enable/disable, animation and particle border. Test in actual target Unity version/device. No Unity compilation or rendering has been run in the generation environment.
+
+---
+
 # UISpriteEffects — independent Editor + Runtime module
 
 ## Installation

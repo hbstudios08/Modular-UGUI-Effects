@@ -17,7 +17,7 @@ namespace ModularUIEffects
             {
                 var go=new GameObject("[generated] UI Particles",typeof(RectTransform),typeof(CanvasRenderer),typeof(UIParticleGraphic));
                 go.hideFlags=HideFlags.HideAndDontSave;
-                var rect=(RectTransform)go.transform;rect.SetParent(owner.transform,false);rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.pivot=owner.Target.rectTransform.pivot;rect.offsetMin=rect.offsetMax=Vector2.zero;rect.SetAsLastSibling();
+                var rect=(RectTransform)go.transform;rect.SetParent(owner.transform,false);rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.pivot=owner.TargetRect.pivot;rect.offsetMin=rect.offsetMax=Vector2.zero;rect.SetAsLastSibling();
                 renderer=go.GetComponent<UIParticleGraphic>();reset=true;
             }
             current=module;currentSettings=module.settings;
