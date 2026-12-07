@@ -11,12 +11,26 @@ namespace ModularUIEffects
     public sealed class UISpriteEffectsInspector : Editor
     {
         static readonly string[] Presets = { "LegacyMetallicGold", "RoyalGold", "RoyalSilver", "RoyalPurple", "PlayerTurn", "Offline", "WinnerGold", "SoftBlur" };
-        int presetIndex, particlePresetIndex;
-        static readonly string[] ParticlePresets = { "snow", "confetti", "sparks", "rain", "bubbles", "magic", "golden_border_trail" };
+        int presetIndex;
+        static string[] FindParticlePresets()
+        {
+            return AssetDatabase.FindAssets("t:TextAsset")
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(path => path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                .Where(path => (Path.GetDirectoryName(path) ?? "").Replace('\\', '/').EndsWith("/Resources/ModularUI/Particles", StringComparison.Ordinal))
+                .Select(Path.GetFileNameWithoutExtension)
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+
+        string selectedParticlePreset;
+        string[] particlePresetsCache;
+        void RefreshParticlePresets() { particlePresetsCache = null; Repaint(); }
         UISpriteEffects Effects => (UISpriteEffects)target;
 
-        void OnEnable() { EditorApplication.update += Tick; }
-        void OnDisable() { EditorApplication.update -= Tick; }
+        void OnEnable() { EditorApplication.update += Tick; EditorApplication.projectChanged += RefreshParticlePresets; }
+        void OnDisable() { EditorApplication.update -= Tick; EditorApplication.projectChanged -= RefreshParticlePresets; }
         void Tick()
         {
             if (target == null || Application.isPlaying || !Effects.animateInEditor || !Effects.ShouldRender) return;
@@ -79,8 +93,21 @@ namespace ModularUIEffects
             {
                 using(new EditorGUILayout.HorizontalScope())
                 {
-                    particlePresetIndex=EditorGUILayout.Popup(particlePresetIndex,ParticlePresets);
-                    if(GUILayout.Button("Load particles")) Edit("Load particles",()=>Effects.PlayParticles(ParticlePresets[particlePresetIndex]));
+                    var particlePresets = particlePresetsCache ?? (particlePresetsCache = FindParticlePresets());
+                    if (particlePresets.Length == 0)
+                    {
+                        EditorGUILayout.LabelField("No particle presets found");
+                    }
+                    else
+                    {
+                        int index = Array.IndexOf(particlePresets, selectedParticlePreset);
+                        if (index < 0)
+                            index = Array.IndexOf(particlePresets, Effects.Get<ParticleEffect>().settings?.id);
+                        index = EditorGUILayout.Popup(Mathf.Max(0, index), particlePresets);
+                        selectedParticlePreset = particlePresets[index];
+                        if (GUILayout.Button("Load particles"))
+                            Edit("Load particles", () => Effects.PlayParticles(selectedParticlePreset));
+                    }
                     if(GUILayout.Button("Restart")) Effects.RestartParticles();
                 }
             }
