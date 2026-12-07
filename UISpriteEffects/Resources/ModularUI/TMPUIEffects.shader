@@ -2,6 +2,24 @@ Shader "ModularUI/TMPUIEffects"
 {
     Properties
     {
+        [HideInInspector] _GlassBackdrop ("Glass Backdrop", 2D) = "white" {}
+        [HideInInspector] _GlassHasBackdrop ("Glass Has Backdrop", Float) = 0
+        [HideInInspector] _GlassParams ("Glass Params", Vector) = (0,.72,12,5)
+        [HideInInspector] _GlassEdge ("Glass Edge", Vector) = (.12,.18,.85,.2)
+        [HideInInspector] _GlassMotion ("Glass Motion", Vector) = (0,0,1,0)
+        [HideInInspector] _GlassTint ("Glass Tint", Color) = (.75,.88,1,1)
+
+        [HideInInspector] _BevelParams ("Bevel", Vector) = (0,0,0,0)
+        [HideInInspector] _BevelAngle ("Bevel Angle", Float) = 2.35619
+        [HideInInspector] _BevelHighlight ("Bevel Highlight", Color) = (1,1,1,1)
+        [HideInInspector] _BevelShadow ("Bevel Shadow", Color) = (0,0,0,1)
+        [HideInInspector] _BezelParams ("Bezel", Vector) = (0,0,0,0)
+        [HideInInspector] _BezelColor ("Bezel Color", Color) = (1,.7,.2,1)
+        [HideInInspector] _BezelHighlight ("Bezel Highlight", Color) = (1,1,1,1)
+        [HideInInspector] _BezelShadow ("Bezel Shadow", Color) = (.3,.15,0,1)
+        [HideInInspector] _ExtrudeParams ("Extrusion", Vector) = (0,0,0,0)
+        [HideInInspector] _ExtrudeColor ("Extrusion Color", Color) = (.3,.15,0,1)
+
         [PerRendererData] _MainTex ("Font Atlas", 2D) = "white" {}
         _FaceColor ("Face Color", Color) = (1,1,1,1)
         _GradientScale ("Gradient Scale", Float) = 5
@@ -65,19 +83,21 @@ Shader "ModularUI/TMPUIEffects"
             #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
             #pragma multi_compile_local _ UNITY_UI_ALPHACLIP
             #include "UnityCG.cginc"
+            #include "../../Shaders/Includes/FxLiquidGlass.cginc"
             #include "UnityUI.cginc"
             #include "../../Shaders/Includes/FxColor.cginc"
             #include "../../Shaders/Includes/TMPFxSDF.cginc"
             float4 _Color,_ClipRect,_LocalRect;
             float _UIMaskSoftnessX,_UIMaskSoftnessY;
             struct appdata { float4 vertex:POSITION; float4 color:COLOR; float4 uv:TEXCOORD0; float2 uv1:TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct v2f { float4 vertex:SV_POSITION; float4 color:COLOR; float2 uv:TEXCOORD0; float2 localUV:TEXCOORD1; float4 mask:TEXCOORD2; float weight:TEXCOORD3; float2 gradientUV:TEXCOORD4; UNITY_VERTEX_OUTPUT_STEREO };
+            struct v2f { float4 vertex:SV_POSITION; float4 color:COLOR; float2 uv:TEXCOORD0; float2 localUV:TEXCOORD1; float4 mask:TEXCOORD2; float weight:TEXCOORD3; float2 gradientUV:TEXCOORD4; float4 glassScreen:TEXCOORD5; UNITY_VERTEX_OUTPUT_STEREO };
             v2f vert(appdata v)
             {
                 v2f o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.vertex=UnityObjectToClipPos(v.vertex);
+                o.glassScreen=ComputeScreenPos(o.vertex);
                 o.uv=v.uv.xy; o.color=v.color*_Color;
                 bool mapped=_GradBand.z>1.5 && all(v.uv1>=float2(1.99,1.99)) && all(v.uv1<=float2(3.01,3.01));
                 float sdfScale=(mapped || abs(v.uv.w)>.0001)?v.uv.w:v.uv1.y;
@@ -92,6 +112,7 @@ Shader "ModularUI/TMPUIEffects"
             float4 frag(v2f i):SV_Target
             {
                 float4 c=TMPFxEvaluate(i.uv,i.localUV,i.gradientUV,i.color,i.weight);
+                c=FxLiquidGlass(c,i.localUV,i.glassScreen.xy/max(i.glassScreen.w,.0001));
                 #ifdef UNITY_UI_CLIP_RECT
                 float2 mask=saturate((_ClipRect.zw-_ClipRect.xy-abs(i.mask.xy))*i.mask.zw);
                 c*=mask.x*mask.y;

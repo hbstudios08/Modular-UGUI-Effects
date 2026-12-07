@@ -20,9 +20,12 @@ namespace ModularUIEffects
         public Shader shaderOverride;
         public Shader tmpShaderOverride;
         public SpriteEffectPreset startupPreset;
+        public Texture2D particleTextureOverride;
+        public Texture glassBackdrop;
         [SerializeReference] public List<SpriteEffectModule> modules = SpriteEffectRegistry.Defaults();
 
         readonly UIParticleEngine particleEngine = new UIParticleEngine();
+        readonly AtmosphereRenderer atmosphere = new AtmosphereRenderer();
         Material renderedMaterial;
         readonly List<SpriteEffectModule> appliedModules = new List<SpriteEffectModule>();
         bool dirty = true;
@@ -70,6 +73,7 @@ namespace ModularUIEffects
         protected override void OnDisable()
         {
             particleEngine.Release();
+            atmosphere.Release();
             tmpAdapter.Detach();
             base.OnDisable();
             if (graphic != null) graphic.SetMaterialDirty();
@@ -79,6 +83,7 @@ namespace ModularUIEffects
         protected override void OnDestroy()
         {
             particleEngine.Release();
+            atmosphere.Release();
             tmpAdapter.Detach();
             ReleaseMaterial();
             base.OnDestroy();
@@ -105,6 +110,7 @@ namespace ModularUIEffects
             float editorDelta=(float)Math.Min(.1,Math.Max(0,now-lastEditorTick));
             lastEditorTick=now;
             particleEngine.Tick(this,editorDelta);
+            atmosphere.Tick(this,Application.isPlaying ? (useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime) : editorDelta);
             if (!ShouldRender || !(Application.isPlaying || animateInEditor)) return;
             bool animated = false;
             if (modules != null) foreach (var module in modules) if (module != null && module.enabled && module.Animated) { animated = true; break; }
@@ -118,6 +124,7 @@ namespace ModularUIEffects
             dirty = false;
             if (Target == null && TextTarget == null) return;
             particleEngine.Sync(this);
+            atmosphere.Sync(this);
             tmpAdapter.Sync(this);
             wasPreview = ShouldRender;
             lastSprite = ActiveSprite;
@@ -137,13 +144,18 @@ namespace ModularUIEffects
         }
 
         public void ApplySettings() => Refresh();
-        public void RestartAnimation() { animationTime = 0; Refresh(); particleEngine.Restart(); }
+        public void RestartAnimation() { animationTime = 0; Refresh(); particleEngine.Restart(); atmosphere.Restart(); }
 
         public bool PlayParticles(string id)
         {
             var preset=ParticleSettings.Load(id);
             if(preset==null){Debug.LogWarning("Particle preset not found: "+id,this);return false;}
             var module=GetOrAdd<ParticleEffect>();module.enabled=true;module.settings=preset;Refresh();return true;
+        }
+        public void SetParticleTexture(Texture2D texture)
+        {
+            particleTextureOverride = texture;
+            Refresh();
         }
         public void StopParticles()=>particleEngine.StopEmission();
         public void ClearParticles()=>particleEngine.Clear();
@@ -201,8 +213,19 @@ namespace ModularUIEffects
             m.SetFloat("_SpatialAllowed",SpatialSupported ? 1 : 0);
         }
 
+        public void SetGlassBackdrop(Texture texture)
+        {
+            glassBackdrop = texture;
+            Refresh();
+        }
+
         void ApplyModules(Material material,float time)
         {
+            if(material.HasProperty("_GlassBackdrop"))
+            {
+                material.SetTexture("_GlassBackdrop",glassBackdrop != null ? glassBackdrop : Texture2D.whiteTexture);
+                material.SetFloat("_GlassHasBackdrop",glassBackdrop != null ? 1 : 0);
+            }
             if (modules == null) return;
             foreach (var module in modules) if (module != null) module.Apply(material,time,module.enabled);
         }

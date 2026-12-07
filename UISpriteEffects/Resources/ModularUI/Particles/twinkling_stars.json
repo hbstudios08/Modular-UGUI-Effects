@@ -2,34 +2,34 @@
     "id": "twinkling_stars",
     "loop": true,
     "unscaledTime": true,
+    "rainbow": false,
     "duration": 10,
     "emission": 8,
     "maxParticles": 50,
     "burst": 0,
     "lifetimeMin": 1.5,
     "lifetimeMax": 3.5,
-    "sizeMin": 8,
-    "sizeMax": 24,
     "rotationMin": 0,
     "rotationMax": 0,
     "opacity": 1,
     "fadeIn": 0.45,
     "fadeOut": 0.55,
     "endSize": 1,
-    "texture": "goldspark",
-    "textureResource": "",
-    "shape": "box",
-    "width": 600,
-    "height": 350,
-    "noise": 0,
-    "noiseFrequency": 0,
-    "rainbow": false,
     "color": {
         "r": 1,
         "g": 0.88,
         "b": 0.45,
         "a": 1
     },
+    "texture": "goldspark",
+    "textureResource": "",
+    "noiseFrequency": 0,
+    "sizeMin": 8,
+    "sizeMax": 24,
+    "width": 600,
+    "height": 350,
+    "radius": 10.0,
+    "noise": 0,
     "velocityMin": {
         "x": 0,
         "y": 0
@@ -38,12 +38,13 @@
         "x": 0,
         "y": 0
     },
-    "acceleration": {
-        "x": 0,
-        "y": 0
-    },
     "emitterOffset": {
         "x": 0,
         "y": 0
-    }
+    },
+    "acceleration": {
+        "x": 0,
+        "y": -0.0
+    },
+    "shape": "box"
 }

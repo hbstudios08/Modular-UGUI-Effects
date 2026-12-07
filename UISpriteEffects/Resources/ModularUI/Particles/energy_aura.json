@@ -1,0 +1,48 @@
+{
+  "id": "energy_aura",
+  "loop": true,
+  "unscaledTime": true,
+  "duration": 10,
+  "emission": 35,
+  "maxParticles": 120,
+  "burst": 0,
+  "lifetimeMin": 0.6,
+  "lifetimeMax": 1.8,
+  "sizeMin": 8,
+  "sizeMax": 24,
+  "endSize": 0.25,
+  "fadeIn": 0.15,
+  "fadeOut": 0.45,
+  "opacity": 0.85,
+  "texture": "goldspark",
+  "textureResource": "",
+  "shape": "ring",
+  "radius": 90,
+  "noise": 4,
+  "noiseFrequency": 0.7,
+  "rainbow": false,
+  "color": {
+    "r": 1,
+    "g": 0.8,
+    "b": 0.24,
+    "a": 1
+  },
+  "velocityMin": {
+    "x": -5,
+    "y": -5
+  },
+  "velocityMax": {
+    "x": 5,
+    "y": 5
+  },
+  "acceleration": {
+    "x": 0,
+    "y": 0
+  },
+  "emitterOffset": {
+    "x": 0,
+    "y": 0
+  },
+  "rotationMin": -20,
+  "rotationMax": 20
+}

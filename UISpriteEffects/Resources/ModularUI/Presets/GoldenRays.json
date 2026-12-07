@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "volumetric_light",
+      "json": "{\"enabled\":true,\"intensity\":1.5,\"rayCount\":24,\"rayLength\":300,\"rayWidth\":9,\"spreadAngle\":360,\"rotationSpeed\":10,\"softness\":0.8,\"noiseStrength\":0.2,\"color\":{\"r\":1,\"g\":0.8,\"b\":0.25,\"a\":1},\"origin\":{\"x\":0.5,\"y\":0.5}}"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "bezel",
+      "json": "{\"enabled\":true,\"thickness\":12}"
+    },
+    {
+      "id": "bevel",
+      "json": "{\"enabled\":true,\"thickness\":4,\"depth\":0.45}"
+    }
+  ]
+}

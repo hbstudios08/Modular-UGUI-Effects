@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "liquid_glass",
+      "json": "{\"enabled\": true, \"frost\": 12, \"refraction\": 8, \"transparency\": 0.72}"
+    }
+  ]
+}

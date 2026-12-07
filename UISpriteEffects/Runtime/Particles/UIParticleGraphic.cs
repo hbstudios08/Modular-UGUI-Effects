@@ -13,18 +13,21 @@ namespace ModularUIEffects
         Texture texture;
         public override Texture mainTexture => texture != null ? texture : Texture2D.whiteTexture;
         string textureKey;
-        public void Configure(ParticleSettings s)
+        Texture2D lastOverride;
+        public void Configure(ParticleSettings s, Texture2D textureOverride = null)
         {
             settings=s;raycastTarget=false;
             string key=s.texture+"|"+s.textureResource;
-            if(key==textureKey && texture!=null)return;
-            textureKey=key;ReleaseTexture();
-            texture=string.IsNullOrEmpty(s.textureResource)?null:Resources.Load<Texture2D>(s.textureResource);
+            if(key==textureKey && lastOverride==textureOverride && texture!=null)return;
+            textureKey=key;lastOverride=textureOverride;ReleaseTexture();
+            texture=textureOverride;
+            if(texture==null && !string.IsNullOrEmpty(s.textureResource))texture=Resources.Load<Texture2D>(s.textureResource);
             if(texture==null)texture=generated=CreateTexture(s.texture);
             SetMaterialDirty();SetVerticesDirty();
         }
         static Texture2D CreateTexture(string kind)
         {
+            if(kind=="smoke")return SmokeTextureGenerator.Create();
             const int n=64;var t=new Texture2D(n,n,TextureFormat.RGBA32,false){hideFlags=HideFlags.HideAndDontSave,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             var pixels=new Color32[n*n];
             for(int y=0;y<n;y++)for(int x=0;x<n;x++)

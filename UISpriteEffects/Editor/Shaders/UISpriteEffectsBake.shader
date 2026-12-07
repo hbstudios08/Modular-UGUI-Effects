@@ -2,6 +2,24 @@ Shader "Hidden/ModularUI/SpriteEffectsBake"
 {
     Properties
     {
+        [HideInInspector] _GlassBackdrop ("Glass Backdrop", 2D) = "white" {}
+        [HideInInspector] _GlassHasBackdrop ("Glass Has Backdrop", Float) = 0
+        [HideInInspector] _GlassParams ("Glass Params", Vector) = (0,.72,12,5)
+        [HideInInspector] _GlassEdge ("Glass Edge", Vector) = (.12,.18,.85,.2)
+        [HideInInspector] _GlassMotion ("Glass Motion", Vector) = (0,0,1,0)
+        [HideInInspector] _GlassTint ("Glass Tint", Color) = (.75,.88,1,1)
+
+        [HideInInspector] _BevelParams ("Bevel", Vector) = (0,0,0,0)
+        [HideInInspector] _BevelAngle ("Bevel Angle", Float) = 2.35619
+        [HideInInspector] _BevelHighlight ("Bevel Highlight", Color) = (1,1,1,1)
+        [HideInInspector] _BevelShadow ("Bevel Shadow", Color) = (0,0,0,1)
+        [HideInInspector] _BezelParams ("Bezel", Vector) = (0,0,0,0)
+        [HideInInspector] _BezelColor ("Bezel Color", Color) = (1,.7,.2,1)
+        [HideInInspector] _BezelHighlight ("Bezel Highlight", Color) = (1,1,1,1)
+        [HideInInspector] _BezelShadow ("Bezel Shadow", Color) = (.3,.15,0,1)
+        [HideInInspector] _ExtrudeParams ("Extrusion", Vector) = (0,0,0,0)
+        [HideInInspector] _ExtrudeColor ("Extrusion Color", Color) = (.3,.15,0,1)
+
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _Color ("UI Tint", Color) = (1,1,1,1)
         _StencilComp ("Stencil Comparison", Float) = 8
@@ -48,6 +66,7 @@ Shader "Hidden/ModularUI/SpriteEffectsBake"
             #pragma vertex vert_img
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "../../Shaders/Includes/FxLiquidGlass.cginc"
             #include "../../Shaders/Includes/FxSampling.cginc"
             #include "../../Shaders/Includes/FxColor.cginc"
             #include "../../Shaders/Includes/FxComposite.cginc"
@@ -56,7 +75,7 @@ Shader "Hidden/ModularUI/SpriteEffectsBake"
             {
                 float2 uv=lerp(_BakeUV.xy,_BakeUV.zw,i.uv);
                 float2 localUV=(uv-_SpriteBounds.xy)/max(_SpriteBounds.zw-_SpriteBounds.xy,float2(.0001,.0001));
-                return FxStraight(FxEvaluate(uv,localUV,_BakeTint));
+                return FxStraight(FxLiquidGlass(FxEvaluate(uv,localUV,_BakeTint),localUV,localUV));
             }
             ENDCG
         }

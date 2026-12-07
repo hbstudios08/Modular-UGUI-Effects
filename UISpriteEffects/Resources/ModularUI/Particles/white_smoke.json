@@ -1,0 +1,50 @@
+{
+  "id": "white_smoke",
+  "loop": true,
+  "unscaledTime": true,
+  "duration": 10,
+  "emission": 12,
+  "maxParticles": 80,
+  "burst": 0,
+  "lifetimeMin": 3,
+  "lifetimeMax": 6,
+  "sizeMin": 30,
+  "sizeMax": 80,
+  "endSize": 2.5,
+  "fadeIn": 0.2,
+  "fadeOut": 0.5,
+  "opacity": 0.35,
+  "texture": "smoke",
+  "textureResource": "",
+  "shape": "bottom",
+  "width": 600,
+  "height": 20,
+  "radius": 10,
+  "noise": 12,
+  "noiseFrequency": 0.22,
+  "rainbow": false,
+  "color": {
+    "r": 0.92,
+    "g": 0.95,
+    "b": 1,
+    "a": 1
+  },
+  "velocityMin": {
+    "x": -5,
+    "y": 10
+  },
+  "velocityMax": {
+    "x": 5,
+    "y": 25
+  },
+  "acceleration": {
+    "x": 0,
+    "y": 2
+  },
+  "emitterOffset": {
+    "x": 0,
+    "y": 0
+  },
+  "rotationMin": -12,
+  "rotationMax": 12
+}

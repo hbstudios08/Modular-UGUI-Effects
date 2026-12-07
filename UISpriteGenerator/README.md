@@ -62,3 +62,9 @@ The window discovers it automatically. FrameTransform exposes scale, angle, opac
 
 ### Validate
 Run Tools > Modular UI > Validate Generator Installation. It checks a white shape's center/transparent corner and a five-frame sheet layout, then generates the sheet in memory. Test actual export/slicing in your Unity installation separately. Unity uGUI is needed for the optional UI Image clip type. No generator code runs in a player build.
+
+## Bevel / bezel / extrusion update
+- Runtime IDs: `bevel`, `bezel`, `extrusion`; independent modules registered in SpriteEffectRegistry. Defaults unchanged. Shared FxBevel.cginc is used by Image, bake and TMP paths. Image uses sampled alpha, TMP uses SDF threshold; widths are atlas texels, not screen pixels. Outer effects need mesh expansion/transparent padding. TMP effects are limited by glyph atlas padding. Image spatial restrictions (Simple Full Rect, nonrotated atlas) remain. Thick alpha edges and extrusion are approximations, not true geometry; double bezel is a sampled profile. No Unity compile or render test performed.
+- New presets: RoyalGoldBezel, DoubleGoldBezel, SilverBevel, EmbossedText, ExtrudedGold.
+- Generator adds BakedBevelLayer via existing discovery; settings stored in numeric moduleValues (bevel.*). No runtime dependency. Baked layer supports inner bevel, metal bezel, double bezel and engraved shading, not outer extrusion.
+- Test original presets, TMP metallic per-character mapping, masking, particle texture override and new effects before shipping.

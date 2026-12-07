@@ -21,7 +21,7 @@ namespace ModularUIEffects
         static SpriteEffectRegistry()
         {
             Register<ColorEffect>(); Register<GradientEffect>(); Register<GlowEffect>(); Register<BlurEffect>();
-            Register<OutlineEffect>(); Register<ShadowEffect>(); Register<ShineEffect>(); Register<DissolveEffect>(); Register<PulseEffect>(); Register<ParticleEffect>();
+            Register<OutlineEffect>(); Register<ShadowEffect>(); Register<ShineEffect>(); Register<DissolveEffect>(); Register<PulseEffect>(); Register<ParticleEffect>(); Register<VolumetricLightEffect>(); Register<LightningEffect>(); Register<BevelEffect>(); Register<BezelEffect>(); Register<ExtrusionEffect>(); Register<LiquidGlassEffect>();
         }
         public static void Register<T>() where T : SpriteEffectModule, new() => Register(() => new T());
         public static void Register(Func<SpriteEffectModule> factory)

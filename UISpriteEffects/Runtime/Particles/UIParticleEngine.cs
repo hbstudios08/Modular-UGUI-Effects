@@ -21,7 +21,7 @@ namespace ModularUIEffects
                 renderer=go.GetComponent<UIParticleGraphic>();reset=true;
             }
             current=module;currentSettings=module.settings;
-            renderer.Configure(currentSettings);
+            renderer.Configure(currentSettings, owner.particleTextureOverride);
             if(reset){renderer.simulation.Reset(currentSettings,renderer.rectTransform.rect);paused=false;renderer.SetVerticesDirty();}
         }
         public void Tick(UISpriteEffects owner,float editorDelta)

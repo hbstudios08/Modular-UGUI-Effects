@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "lightning",
+      "json": "{\"enabled\":true,\"branches\":4,\"segments\":24,\"thickness\":2,\"intensity\":1.5,\"randomness\":20,\"frequency\":12,\"glowRadius\":8,\"loop\":true,\"duration\":0.5,\"color\":{\"r\":0.55,\"g\":0.3,\"b\":1,\"a\":1},\"coreColor\":{\"r\":0.95,\"g\":0.9,\"b\":1,\"a\":1},\"start\":{\"x\":0.08,\"y\":0.5},\"end\":{\"x\":0.92,\"y\":0.5},\"seed\":123}"
+    }
+  ]
+}

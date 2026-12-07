@@ -10,7 +10,7 @@ namespace ModularUIEffects
     [CustomEditor(typeof(UISpriteEffects))]
     public sealed class UISpriteEffectsInspector : Editor
     {
-        static readonly string[] Presets = { "LegacyMetallicGold", "RoyalGold", "RoyalSilver", "RoyalPurple", "PlayerTurn", "Offline", "WinnerGold", "SoftBlur" };
+        static readonly string[] Presets = { "LegacyMetallicGold", "RoyalGold", "RoyalSilver", "RoyalPurple", "PlayerTurn", "Offline", "WinnerGold", "SoftBlur", "GoldenRays", "ElectricAura", "RoyalGoldBezel", "DoubleGoldBezel", "SilverBevel", "EmbossedText", "ExtrudedGold", "ClearLiquidGlass", "FrostedLiquidGlass", "PurpleLiquidGlass" };
         int presetIndex;
         static string[] FindParticlePresets()
         {
@@ -85,6 +85,16 @@ namespace ModularUIEffects
                 int before=list.arraySize;
                 list.DeleteArrayElementAtIndex(remove);
                 if(list.arraySize==before)list.DeleteArrayElementAtIndex(remove);
+            }
+            if (Effects.Get<ParticleEffect>() != null)
+            {
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("particleTextureOverride"),
+                    new GUIContent("Particle Texture Override", "Optional Texture2D. Leave empty to use the preset texture."));
+            }
+            if (Effects.Get<LiquidGlassEffect>() != null)
+            {
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("glassBackdrop"),new GUIContent("Glass Backdrop", "Optional matching background texture or RenderTexture. Empty uses translucent styling without refraction."));
+                EditorGUILayout.HelpBox("Assign a matching backdrop for refraction. Empty uses translucent glass styling; no automatic screen capture.",MessageType.Info);
             }
             bool changed=EditorGUI.EndChangeCheck();
             if(serializedObject.ApplyModifiedProperties() || changed || remove>=0) Effects.Refresh();
