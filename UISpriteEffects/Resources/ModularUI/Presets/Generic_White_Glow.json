@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "glow",
+      "json": "{\"enabled\":true,\"color\":{\"r\":1,\"g\":1,\"b\":1,\"a\":1},\"radius\":6,\"intensity\":1,\"innerIntensity\":0}"
+    }
+  ]
+}

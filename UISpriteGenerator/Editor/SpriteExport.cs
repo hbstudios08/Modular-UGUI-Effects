@@ -5,11 +5,12 @@ namespace ModularUISprites
 {
     public static class SpriteExport
     {
-        public static void Save(SpriteRecipe r,string path)
+        public static void Save(SpriteRecipe r,string path,bool baseOnly=false)
         {
             if(string.IsNullOrEmpty(path))return;
             if(!path.StartsWith("Assets/",System.StringComparison.Ordinal) || !path.EndsWith(".png",System.StringComparison.OrdinalIgnoreCase))throw new System.ArgumentException("Choose a PNG inside Assets.");
-            var tex=SpriteRendererCore.Generate(r);
+            if(!baseOnly)GeneratorRuntimeEffects.CheckExport(r);
+            var tex=baseOnly?SpriteRendererCore.GenerateBase(r):SpriteRendererCore.Generate(r);
             try{File.WriteAllBytes(path,tex.EncodeToPNG());}finally{Object.DestroyImmediate(tex);}
             AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
             var imp=AssetImporter.GetAtPath(path) as TextureImporter;

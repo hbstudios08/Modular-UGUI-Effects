@@ -56,6 +56,7 @@ Shader "ModularUI/TMPUIEffects"
         [HideInInspector] _ShadowColorFx ("Shadow Color", Color) = (0,0,0,.65)
         [HideInInspector] _ShadowParams ("Shadow Params", Vector) = (0,0,0,0)
         [HDR][HideInInspector] _ShineColor ("Shine Color", Color) = (1,1,1,1)
+        [HideInInspector] _FxShineClock ("GPU shine clock", Vector) = (0,0,0,0)
         [HideInInspector] _ShineParams ("Shine Params", Vector) = (0,.12,0,0)
         [HideInInspector] _DissolveColor ("Dissolve Color", Color) = (1,.5,0,1)
         [HideInInspector] _DissolveParams ("Dissolve Params", Vector) = (0,.04,32,0)
@@ -85,6 +86,7 @@ Shader "ModularUI/TMPUIEffects"
             #include "UnityCG.cginc"
             #include "../../Shaders/Includes/FxLiquidGlass.cginc"
             #include "UnityUI.cginc"
+            #define MODULAR_FX_GPU_SHINE 1
             #include "../../Shaders/Includes/FxColor.cginc"
             #include "../../Shaders/Includes/TMPFxSDF.cginc"
             float4 _Color,_ClipRect,_LocalRect;

@@ -61,6 +61,7 @@ namespace ModularUISprites
         }
         public static Texture2D Generate(SpriteRecipe recipe,SpriteSheetSettings settings,Action<int,int> progress=null)
         {
+            GeneratorRuntimeEffects.CheckExport(recipe);
             var layout=SpriteSheetLayout.Create(recipe,settings);
             if(!layout.Fits)throw new ArgumentException("Sheet exceeds the 4096/device texture limit. Reduce frame size, count or columns.");
             Texture2D baseTex=null,sheet=null;

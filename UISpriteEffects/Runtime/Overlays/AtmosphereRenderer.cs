@@ -5,6 +5,7 @@ namespace ModularUIEffects
     public sealed class AtmosphereRenderer
     {
         AtmosphereGraphic graphic;
+        float pending;
         VolumetricLightEffect lastRays;
         LightningEffect lastLightning;
         public void Sync(UISpriteEffects owner)
@@ -24,13 +25,14 @@ namespace ModularUIEffects
         public void Tick(UISpriteEffects owner,float dt)
         {
             if(graphic==null||!owner.ShouldRender||(!Application.isPlaying&&!owner.animateInEditor))return;
-            graphic.elapsed+=Mathf.Clamp(dt,0,.1f);graphic.SetVerticesDirty();
+            pending+=dt; if(pending<UIEffectsQuality.Interval)return;
+            graphic.elapsed+=Mathf.Clamp(pending,0,.1f);pending=0;graphic.SetVerticesDirty();
         }
         public void Restart(){if(graphic!=null){graphic.elapsed=0;graphic.SetVerticesDirty();}}
         public void Release()
         {
             if(graphic!=null){var go=graphic.gameObject;go.SetActive(false);if(Application.isPlaying)Object.Destroy(go);else Object.DestroyImmediate(go);}
-            graphic=null;lastRays=null;lastLightning=null;
+            pending=0;graphic=null;lastRays=null;lastLightning=null;
         }
     }
 }

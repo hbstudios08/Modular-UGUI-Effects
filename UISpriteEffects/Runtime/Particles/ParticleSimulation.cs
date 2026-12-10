@@ -43,7 +43,7 @@ namespace ModularUIEffects
         static float Range(float a,float b) => Random.Range(Mathf.Min(a,b),Mathf.Max(a,b));
         void Spawn(ParticleSettings s, Rect rect, float d)
         {
-            if(particles.Count>=Mathf.Clamp(s.maxParticles,1,16000))return;
+            if(particles.Count>=Mathf.Clamp(s.maxParticles,1,UIEffectsQuality.ParticleLimit))return;
             Vector2 pos=rect.center;
             switch(s.shape)
             {
@@ -59,6 +59,8 @@ namespace ModularUIEffects
         public void Step(ParticleSettings s,Rect rect,float dt)
         {
             dt=Mathf.Clamp(dt,0,.1f);
+            int limit=Mathf.Clamp(s.maxParticles,1,UIEffectsQuality.ParticleLimit);
+            if(particles.Count>limit)particles.RemoveRange(limit,particles.Count-limit);
             float oldDistance=distance; distance=Mathf.Repeat(distance+dt*s.pathSpeed*(s.clockwise?1:-1),Perimeter(rect,s));
             for(int i=particles.Count-1;i>=0;i--)
             {
@@ -70,7 +72,7 @@ namespace ModularUIEffects
             }
             if(emitting && (s.loop || elapsed<Mathf.Max(.01f,s.duration)))
             {
-                if(!emitted){for(int i=0;i<Mathf.Clamp(s.burst,0,Mathf.Clamp(s.maxParticles,1,16000));i++)Spawn(s,rect,oldDistance);emitted=true;}
+                if(!emitted){for(int i=0;i<Mathf.Clamp(s.burst,0,Mathf.Clamp(s.maxParticles,1,UIEffectsQuality.ParticleLimit));i++)Spawn(s,rect,oldDistance);emitted=true;}
                 carry+=Mathf.Clamp(s.emission,0,16000)*dt;int count=Mathf.FloorToInt(carry);carry-=count;
                 for(int i=0;i<count;i++)Spawn(s,rect,oldDistance+dt*s.pathSpeed*(s.clockwise?1:-1)*(i+1f)/count);
             }

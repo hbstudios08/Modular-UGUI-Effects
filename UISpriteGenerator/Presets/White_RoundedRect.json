@@ -1,0 +1,53 @@
+{
+  "name": "White_RoundedRect",
+  "width": 128,
+  "height": 128,
+  "shape": "Rounded Rectangle",
+  "fill": "Solid",
+  "borderFill": "Solid",
+  "color": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "top": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "bottom": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "cornerRadius": 16,
+  "padding": 4,
+  "borderWidth": 0,
+  "feather": 1,
+  "fillEnabled": true,
+  "glowEnabled": false,
+  "shadowEnabled": false,
+  "nineSlice": true,
+  "borderColor": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "pixelsPerUnit": 100,
+  "slice": {
+    "x": 24,
+    "y": 24,
+    "z": 24,
+    "w": 24
+  },
+  "moduleValues": [
+    {
+      "key": "bevel.enabled",
+      "value": 0
+    }
+  ]
+}

@@ -10,6 +10,16 @@ namespace ModularUIEffects
         public ParticleSettings settings;
         public readonly ParticleSimulation simulation = new ParticleSimulation();
         Texture2D generated;
+        string generatedKey;
+        sealed class PoolEntry { public Texture2D texture; public int users; }
+        static readonly System.Collections.Generic.Dictionary<string,PoolEntry> pool = new System.Collections.Generic.Dictionary<string,PoolEntry>();
+        Texture2D Acquire(string kind)
+        {
+            generatedKey = kind ?? "soft";
+            if(!pool.TryGetValue(generatedKey,out var entry) || entry.texture==null)
+            { entry=new PoolEntry { texture=CreateTexture(generatedKey) };pool[generatedKey]=entry; }
+            entry.users++;return entry.texture;
+        }
         Texture texture;
         public override Texture mainTexture => texture != null ? texture : Texture2D.whiteTexture;
         string textureKey;
@@ -22,7 +32,7 @@ namespace ModularUIEffects
             textureKey=key;lastOverride=textureOverride;ReleaseTexture();
             texture=textureOverride;
             if(texture==null && !string.IsNullOrEmpty(s.textureResource))texture=Resources.Load<Texture2D>(s.textureResource);
-            if(texture==null)texture=generated=CreateTexture(s.texture);
+            if(texture==null)texture=generated=Acquire(s.texture);
             SetMaterialDirty();SetVerticesDirty();
         }
         static Texture2D CreateTexture(string kind)
@@ -59,7 +69,7 @@ namespace ModularUIEffects
             if(size<=0)return;int i=vh.currentVertCount;float r=size*.5f,a=angle*Mathf.Deg2Rad;Vector2 x=new Vector2(Mathf.Cos(a),Mathf.Sin(a))*r,y=new Vector2(-x.y,x.x);
             vh.AddVert(p-x-y,c,new Vector2(0,0));vh.AddVert(p-x+y,c,new Vector2(0,1));vh.AddVert(p+x+y,c,new Vector2(1,1));vh.AddVert(p+x-y,c,new Vector2(1,0));vh.AddTriangle(i,i+1,i+2);vh.AddTriangle(i+2,i+3,i);
         }
-        void ReleaseTexture(){if(generated!=null){if(Application.isPlaying)Destroy(generated);else DestroyImmediate(generated);}generated=null;texture=null;}
+        void ReleaseTexture(){if(generated!=null && generatedKey!=null && pool.TryGetValue(generatedKey,out var entry) && --entry.users<=0){pool.Remove(generatedKey);if(Application.isPlaying)Destroy(generated);else DestroyImmediate(generated);}generatedKey=null;generated=null;texture=null;}
         protected override void OnDestroy(){ReleaseTexture();base.OnDestroy();}
     }
 }

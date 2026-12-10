@@ -11,12 +11,14 @@ namespace ModularUIEffects
         {
             try
             {
+                var vertexShader=Resources.Load<Shader>("ModularUI/VertexGradient");
+                if(vertexShader==null || !vertexShader.isSupported)throw new InvalidOperationException("Vertex gradient shader missing or unsupported.");
                 var shader=Resources.Load<Shader>("ModularUI/UISpriteEffects");
                 if(shader==null||!shader.isSupported)throw new InvalidOperationException("Effects shader missing or unsupported by the current graphics device.");
                 var material=new Material(shader);
                 try
                 {
-                    foreach(string property in new[]{"_SpriteBounds","_LocalRect","_FxTint","_GradParams","_GlowParams","_BlurParams","_OutlineParams","_ShadowParams","_ShineParams","_DissolveParams","_PulseParams","_Stencil","_BevelParams","_BezelParams","_ExtrudeParams","_GlassParams","_GlassBackdrop"})
+                    foreach(string property in new[]{"_SpriteBounds","_LocalRect","_FxTint","_GradParams","_GlowParams","_BlurParams","_OutlineParams","_ShadowParams","_ShineParams","_DissolveParams","_PulseParams","_Stencil","_BevelParams","_BezelParams","_ExtrudeParams","_GlassParams","_GlassBackdrop","_FxShineClock","_FxEdgeField","_FxEdgeFieldUV","_FxEdgeFieldRange"})
                         if(!material.HasProperty(property))throw new InvalidOperationException("Missing shader property: "+property);
                     var modules=EffectPresetData.Read(EffectPresetData.Write(SpriteEffectRegistry.Defaults()));
                     if(modules.Count!=9)throw new InvalidOperationException("Default preset round-trip failed.");
@@ -34,7 +36,7 @@ namespace ModularUIEffects
                 var tmpMaterial=new Material(tmpShader);
                 try
                 {
-                    foreach(string property in new[]{"_MainTex","_GradientScale","_FaceColor","_LocalRect","_FxTint","_GradParams","_GlowParams","_BlurParams","_OutlineParams","_ShadowParams","_ShineParams","_DissolveParams","_PulseParams","_Stencil","_BevelParams","_BezelParams","_ExtrudeParams","_GlassParams","_GlassBackdrop"})
+                    foreach(string property in new[]{"_MainTex","_GradientScale","_FaceColor","_LocalRect","_FxTint","_GradParams","_GlowParams","_BlurParams","_OutlineParams","_ShadowParams","_ShineParams","_DissolveParams","_PulseParams","_Stencil","_BevelParams","_BezelParams","_ExtrudeParams","_GlassParams","_GlassBackdrop","_FxShineClock"})
                         if(!tmpMaterial.HasProperty(property))throw new InvalidOperationException("Missing TMP shader property: "+property);
                     foreach(var module in SpriteEffectRegistry.Defaults())module.Apply(tmpMaterial,0,module.enabled);
                     foreach(string name in new[]{"LegacyMetallicGold","RoyalGold","RoyalSilver","RoyalPurple","PlayerTurn","Offline","WinnerGold","SoftBlur","GoldenRays","ElectricAura","RoyalGoldBezel","DoubleGoldBezel","SilverBevel","EmbossedText","ExtrudedGold","ClearLiquidGlass","FrostedLiquidGlass","PurpleLiquidGlass"})

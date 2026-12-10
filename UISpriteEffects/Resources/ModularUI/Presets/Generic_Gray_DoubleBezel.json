@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "gradient",
+      "json": "{\"enabled\":true,\"style\":0,\"mapping\":1,\"top\":{\"r\":0.95,\"g\":0.95,\"b\":0.95,\"a\":1},\"bottom\":{\"r\":0.65,\"g\":0.65,\"b\":0.65,\"a\":1},\"darkBand\":{\"r\":0.42,\"g\":0.42,\"b\":0.42,\"a\":1},\"reflection\":{\"r\":1,\"g\":1,\"b\":1,\"a\":1},\"strength\":1,\"replaceTextureColor\":true}"
+    },
+    {
+      "id": "bezel",
+      "json": "{\"enabled\":true,\"thickness\":8,\"doubleBezel\":true,\"color\":{\"r\":0.73,\"g\":0.73,\"b\":0.73,\"a\":1},\"highlightColor\":{\"r\":1,\"g\":1,\"b\":1,\"a\":1},\"shadowColor\":{\"r\":0.28,\"g\":0.28,\"b\":0.28,\"a\":1}}"
+    },
+    {
+      "id": "bevel",
+      "json": "{\"enabled\":true,\"style\":0,\"thickness\":3,\"depth\":0.45,\"softness\":0.3,\"lightAngle\":135,\"highlightColor\":{\"r\":1,\"g\":1,\"b\":1,\"a\":1},\"shadowColor\":{\"r\":0.22,\"g\":0.22,\"b\":0.22,\"a\":1}}"
+    }
+  ]
+}

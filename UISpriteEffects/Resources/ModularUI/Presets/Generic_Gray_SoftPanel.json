@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "gradient",
+      "json": "{\"enabled\":true,\"style\":0,\"mapping\":1,\"top\":{\"r\":0.96,\"g\":0.96,\"b\":0.96,\"a\":1},\"bottom\":{\"r\":0.76,\"g\":0.76,\"b\":0.76,\"a\":1},\"darkBand\":{\"r\":0.42,\"g\":0.42,\"b\":0.42,\"a\":1},\"reflection\":{\"r\":1,\"g\":1,\"b\":1,\"a\":1},\"strength\":1,\"replaceTextureColor\":true}"
+    },
+    {
+      "id": "bevel",
+      "json": "{\"enabled\":true,\"style\":0,\"thickness\":2,\"depth\":0.25,\"softness\":0.3,\"lightAngle\":135,\"highlightColor\":{\"r\":1,\"g\":1,\"b\":1,\"a\":1},\"shadowColor\":{\"r\":0.22,\"g\":0.22,\"b\":0.22,\"a\":1}}"
+    },
+    {
+      "id": "shadow",
+      "json": "{\"enabled\":true,\"color\":{\"r\":0,\"g\":0,\"b\":0,\"a\":0.3},\"offset\":{\"x\":0,\"y\":-3},\"softness\":3}"
+    }
+  ]
+}

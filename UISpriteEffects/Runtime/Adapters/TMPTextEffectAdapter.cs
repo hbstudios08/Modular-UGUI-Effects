@@ -53,7 +53,8 @@ namespace ModularUIEffects
             TMPGradientCoordinates.Apply(info, gradient.ResolvedTextMapping);
         }
 
-        public Shader ResolveShader(Shader custom) => custom != null ? custom : Resources.Load<Shader>("ModularUI/TMPUIEffects");
+        static Shader defaultShader;
+        public Shader ResolveShader(Shader custom) => custom != null ? custom : (defaultShader != null ? defaultShader : (defaultShader = Resources.Load<Shader>("ModularUI/TMPUIEffects")));
 
         public bool Supports(Material source) => source != null && source.HasProperty("_GradientScale") && source.HasProperty("_MainTex");
 

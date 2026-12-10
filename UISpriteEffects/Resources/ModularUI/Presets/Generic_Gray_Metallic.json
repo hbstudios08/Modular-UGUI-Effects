@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "gradient",
+      "json": "{\"enabled\":true,\"style\":3,\"mapping\":1,\"top\":{\"r\":1,\"g\":1,\"b\":1,\"a\":1},\"bottom\":{\"r\":0.48,\"g\":0.48,\"b\":0.48,\"a\":1},\"darkBand\":{\"r\":0.42,\"g\":0.42,\"b\":0.42,\"a\":1},\"reflection\":{\"r\":1,\"g\":1,\"b\":1,\"a\":1},\"strength\":1,\"replaceTextureColor\":true,\"reflectionPosition\":0.361,\"reflectionWidth\":0.0616}"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "outline",
+      "json": "{\"enabled\":true,\"color\":{\"r\":1,\"g\":1,\"b\":1,\"a\":1},\"width\":2,\"softness\":0.25}"
+    }
+  ]
+}

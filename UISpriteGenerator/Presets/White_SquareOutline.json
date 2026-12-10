@@ -1,0 +1,53 @@
+{
+  "name": "White_SquareOutline",
+  "width": 128,
+  "height": 128,
+  "shape": "Rounded Rectangle",
+  "fill": "Solid",
+  "borderFill": "Solid",
+  "color": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "top": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "bottom": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "cornerRadius": 0,
+  "padding": 4,
+  "borderWidth": 4,
+  "feather": 1,
+  "fillEnabled": false,
+  "glowEnabled": false,
+  "shadowEnabled": false,
+  "nineSlice": true,
+  "borderColor": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "pixelsPerUnit": 100,
+  "slice": {
+    "x": 12,
+    "y": 12,
+    "z": 12,
+    "w": 12
+  },
+  "moduleValues": [
+    {
+      "key": "bevel.enabled",
+      "value": 0
+    }
+  ]
+}

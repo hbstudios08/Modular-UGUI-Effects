@@ -8,6 +8,7 @@ namespace ModularUIEffects
         ParticleEffect current;
         ParticleSettings currentSettings;
         bool paused;
+        float pending;
         public void Sync(UISpriteEffects owner)
         {
             var module=owner.Get<ParticleEffect>();
@@ -29,6 +30,9 @@ namespace ModularUIEffects
             if(renderer==null || paused || currentSettings==null)return;
             if(!Application.isPlaying && !owner.animateInEditor)return;
             float dt=Application.isPlaying?(currentSettings.unscaledTime?Time.unscaledDeltaTime:Time.deltaTime):editorDelta;
+            pending+=dt;
+            if(pending<UIEffectsQuality.Interval)return;
+            dt=pending;pending=0;
             renderer.simulation.Step(currentSettings,renderer.rectTransform.rect,dt);renderer.SetVerticesDirty();
         }
         public void StopEmission(){if(renderer!=null){renderer.simulation.emitting=false;renderer.SetVerticesDirty();}}
@@ -39,7 +43,7 @@ namespace ModularUIEffects
         public void Release()
         {
             if(renderer!=null){var go=renderer.gameObject;go.SetActive(false);if(Application.isPlaying)Object.Destroy(go);else Object.DestroyImmediate(go);}
-            renderer=null;current=null;currentSettings=null;paused=false;
+            pending=0;renderer=null;current=null;currentSettings=null;paused=false;
         }
     }
 }

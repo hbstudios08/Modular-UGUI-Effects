@@ -7,6 +7,10 @@ using TMPro;
 
 namespace ModularUIEffects
 {
+    public enum EdgeRenderingMode { Automatic, LegacyQuality, OptimizedQuality }
+
+    public enum EffectScalingMode { UILayoutUnits, TexturePixels, ScreenPixels, Relative }
+
     [ExecuteAlways]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
@@ -17,6 +21,22 @@ namespace ModularUIEffects
         public bool animateInEditor;
         public bool useUnscaledTime = true;
         public bool expandSimpleMesh = true;
+        [Tooltip("Image spatial effects: local UI units, source texture pixels, screen pixels, or percent of the shorter side. TMP and PNG baking retain their native sampling.")]
+        public EffectScalingMode effectScalingMode = EffectScalingMode.UILayoutUnits;
+        [Tooltip("Use the shared lightweight vertex gradient renderer for compatible static Image gradients.")]
+        public bool useVertexGradient = true;
+        [Tooltip("Cache a layout-space distance field for compatible Image outline and glow effects. The first use may briefly cost CPU/GPU time.")]
+        public bool useCachedEdgeField = true;
+        [Tooltip("Automatic retains legacy bevel, bezel and extrusion shading. Optimized uses the cached edge field when supported.")]
+        public EdgeRenderingMode edgeRenderingMode = EdgeRenderingMode.Automatic;
+        EdgeRenderingMode lastEdgeRenderingMode;
+        bool lastUseCachedEdgeField;
+        [Tooltip("Animate shine from a shared GPU clock at runtime when no other animated material module needs the CPU timeline.")]
+        public bool useGpuShine = true;
+        [Tooltip("Share immutable rendering materials when shader, effects, geometry and textures are compatible. CPU-animated materials remain private.")]
+        public bool useSharedEffectMaterials = true;
+        [Tooltip("Use a common GPU shine phase across compatible objects. RestartAnimation will not restart synchronized shine independently.")]
+        public bool synchronizeGpuShine;
         public Shader shaderOverride;
         public Shader tmpShaderOverride;
         public SpriteEffectPreset startupPreset;
@@ -27,8 +47,94 @@ namespace ModularUIEffects
         readonly UIParticleEngine particleEngine = new UIParticleEngine();
         readonly AtmosphereRenderer atmosphere = new AtmosphereRenderer();
         Material renderedMaterial;
+        SharedEffectMaterialCache.Entry sharedEffectMaterial;
+        bool lastUseSharedEffectMaterials;
+        public bool UsesSharedEffectMaterial => sharedEffectMaterial != null && sharedEffectMaterial.material != null;
+        public int SharedEffectMaterialUsers => UsesSharedEffectMaterial ? sharedEffectMaterial.users : 0;
+        VertexGradientMaterialCache.Entry gradientMaterial;
+        SpriteEdgeFieldCache.Entry edgeField;
+        SpriteEdgeFieldCache.Key edgeFieldKey;
+        bool edgeFieldRequested, edgeFieldFailed;
+        double edgeFieldSince;
+        bool gpuShineActive, gpuShineUnscaled, gpuShineSynchronized;
+        float gpuShineOrigin;
+        static int gpuClockFrame=-1;
+        public bool HasCachedEdgeField => edgeField!=null && edgeField.texture!=null;
+        public bool UsesSharedGradient => gradientMaterial!=null;
+        public bool UsesGpuShine => gpuShineActive;
         readonly List<SpriteEffectModule> appliedModules = new List<SpriteEffectModule>();
         bool dirty = true;
+        bool needsRuntimeAnimation;
+        double nextStatePoll;
+        static readonly Unity.Profiling.ProfilerMarker pollMarker = new Unity.Profiling.ProfilerMarker("ModularUI.StatePoll");
+        static readonly Unity.Profiling.ProfilerMarker tickMarker = new Unity.Profiling.ProfilerMarker("ModularUI.TickEffects");
+        internal void ScheduleFirstPoll(double now, int index) { nextStatePoll = now + (index % 12) * (.2 / 12); }
+        internal bool RuntimeNeedsTick(double now, bool qualityChanged)
+        {
+            return dirty || qualityChanged || needsRuntimeAnimation ||
+                (edgeFieldRequested && !edgeFieldFailed && !HasCachedEdgeField) || now >= nextStatePoll;
+        }
+        internal void RuntimeTick(double now, bool qualityChanged)
+        {
+            if (!isActiveAndEnabled) return;
+            bool poll = dirty || qualityChanged || now >= nextStatePoll;
+            if (poll) nextStatePoll = now + .2;
+            using (tickMarker.Auto()) TickEffects(poll);
+        }
+        bool hasAnimatedMaterial;
+        float animationPending;
+        UIEffectsQualityLevel lastQuality;
+        bool visible => graphic != null && graphic.canvas != null && graphic.canvas.isActiveAndEnabled && !graphic.canvasRenderer.cull;
+        public bool IsBaked => bakedSprite != null;
+        [HideInInspector] public Sprite bakedSprite;
+        [HideInInspector] public Sprite originalSprite;
+        [HideInInspector] public Image.Type originalImageType;
+        [HideInInspector] public Color originalImageColor;
+        [HideInInspector] public bool originalPreserveAspect;
+        [HideInInspector] public bool originalUseSpriteMesh;
+        [HideInInspector] public bool originalExpand;
+        [HideInInspector] public Material originalMaterial;
+        public bool CanUseLite
+        {
+            get
+            {
+                if (IsTextTarget || shaderOverride != null) return false;
+                if (modules != null) foreach (var m in modules)
+                {
+                    if (m == null || !m.enabled || !QualityAllows(m)) continue;
+                    if (m is GradientEffect g) { if (g.preserveSourceEdge > 0) return false; continue; }
+                    if (m is ColorEffect || m is PulseEffect || m is ShineEffect || m is DissolveEffect || m is ParticleEffect || m is LightningEffect || m is VolumetricLightEffect) continue;
+                    return false;
+                }
+                return true;
+            }
+        }
+        public bool CanUseEdgeOnly
+        {
+            get
+            {
+                if(IsTextTarget || shaderOverride!=null || EdgeRadius()<=0)return false;
+                if(modules!=null)foreach(var m in modules)
+                {
+                    if(m==null || !m.enabled || !QualityAllows(m))continue;
+                    if(m is GradientEffect g){if(g.preserveSourceEdge>0)return false;continue;}
+                    if(HasCachedEdgeField && (m is ShadowEffect || m is BevelEffect || m is BezelEffect))continue;
+                    if(m is ColorEffect || m is PulseEffect || m is ShineEffect || m is DissolveEffect || m is OutlineEffect || m is GlowEffect || m is ParticleEffect || m is LightningEffect || m is VolumetricLightEffect)continue;
+                    return false;
+                }
+                return true;
+            }
+        }
+        static bool QualityAllows(SpriteEffectModule m) => UIEffectsQuality.Current != UIEffectsQualityLevel.Low || !(m is LiquidGlassEffect || m is BlurEffect);
+        void SetQualityKeywords(Material material)
+        {
+            if (material.shader.name != "ModularUI/SpriteEffects") return;
+            if (CanUseLite) material.EnableKeyword("MODULAR_FX_LITE"); else material.DisableKeyword("MODULAR_FX_LITE");
+            if(CanUseEdgeOnly) material.EnableKeyword("MODULAR_FX_EDGE_ONLY"); else material.DisableKeyword("MODULAR_FX_EDGE_ONLY");
+            var glass = Get<LiquidGlassEffect>();
+            if (glass != null && glass.enabled && QualityAllows(glass)) material.EnableKeyword("MODULAR_FX_GLASS"); else material.DisableKeyword("MODULAR_FX_GLASS");
+            if (UIEffectsQuality.Current != UIEffectsQualityLevel.High && edgeRenderingMode != EdgeRenderingMode.LegacyQuality && !(edgeRenderingMode == EdgeRenderingMode.Automatic && NeedsLegacyDepth())) material.EnableKeyword("MODULAR_FX_LOW_SAMPLES"); else material.DisableKeyword("MODULAR_FX_LOW_SAMPLES");
+        }
         bool warned;
         bool wasPreview;
         float animationTime;
@@ -39,6 +145,12 @@ namespace ModularUIEffects
         Image.Type lastImageType;
         bool lastUseSpriteMesh;
         bool lastExpand;
+        EffectScalingMode lastScalingMode;
+        float lastPixelsPerUnitMultiplier;
+        bool lastFillCenter;
+        bool lastPreserveAspect;
+        Vector2 lastScreenUnit;
+        readonly ImageEffectGeometry imageGeometry = new ImageEffectGeometry();
         Material lastFontMaterial;
         Bounds lastTextBounds;
         readonly TMPTextEffectAdapter tmpAdapter = new TMPTextEffectAdapter();
@@ -47,8 +159,8 @@ namespace ModularUIEffects
         public TextMeshProUGUI TextTarget => graphic as TextMeshProUGUI;
         public RectTransform TargetRect => graphic != null ? graphic.rectTransform : null;
         public bool IsTextTarget => TextTarget != null;
-        public float AnimationTime => animationTime;
-        public bool ShouldRender => isActiveAndEnabled && (Application.isPlaying || previewInEditor);
+        public float AnimationTime => gpuShineActive ? Mathf.Max(0,Clock(gpuShineUnscaled)-gpuShineOrigin) : animationTime;
+        public bool ShouldRender => isActiveAndEnabled && !IsBaked && (Application.isPlaying || previewInEditor);
         public Sprite ActiveSprite => Target == null ? null : (Target.overrideSprite != null ? Target.overrideSprite : Target.sprite);
         public bool SpatialSupported
         {
@@ -66,15 +178,18 @@ namespace ModularUIEffects
             dirty = true;
             lastEditorTick=Time.realtimeSinceStartupAsDouble;
             wasPreview = ShouldRender;
-            if (Application.isPlaying && startupPreset != null) ApplyPreset(startupPreset);
+            if (Application.isPlaying && startupPreset != null && !IsBaked) ApplyPreset(startupPreset);
             Refresh();
+            if (Application.isPlaying) UIEffectsRuntimeDriver.Register(this);
         }
 
         protected override void OnDisable()
         {
+            UIEffectsRuntimeDriver.Unregister(this);
             particleEngine.Release();
             atmosphere.Release();
             tmpAdapter.Detach();
+            ReleaseEdgeField(); ReleaseGradientMaterial(); StopGpuShine();
             base.OnDisable();
             if (graphic != null) graphic.SetMaterialDirty();
             ReleaseMaterial();
@@ -82,61 +197,109 @@ namespace ModularUIEffects
 
         protected override void OnDestroy()
         {
+            UIEffectsRuntimeDriver.Unregister(this);
             particleEngine.Release();
             atmosphere.Release();
             tmpAdapter.Detach();
+            ReleaseEdgeField(); ReleaseGradientMaterial(); StopGpuShine();
             ReleaseMaterial();
             base.OnDestroy();
         }
 
 #if UNITY_EDITOR
         protected override void OnValidate() { dirty = true; }
+        public void PrepareEditorSnapshot(float time)
+        {
+            StopGpuShine();animationTime=Mathf.Max(0,time);
+            Refresh();
+            if(edgeFieldRequested && !edgeFieldFailed && !HasCachedEdgeField)
+            {
+                edgeFieldSince=Time.realtimeSinceStartupAsDouble-1;
+                TryBuildEdgeField();
+                Refresh();
+            }
+        }
 #endif
         protected override void OnDidApplyAnimationProperties() { base.OnDidApplyAnimationProperties(); dirty = true; }
         protected override void OnRectTransformDimensionsChange() { base.OnRectTransformDimensionsChange(); dirty = true; }
+        protected override void OnCanvasHierarchyChanged() { base.OnCanvasHierarchyChanged(); dirty = true; }
 
+#if UNITY_EDITOR
         void Update()
         {
+            if (!Application.isPlaying) TickEffects(true);
+        }
+#endif
+        internal static void TickSharedClock() => UpdateGpuClock();
+        void TickEffects(bool poll)
+        {
             if (Target == null && TextTarget == null) return;
+            if (IsBaked) { if(dirty || renderedMaterial != null) Refresh(); return; }
+            if (poll)
+            using (pollMarker.Auto())
+            {
             var sprite = ActiveSprite;
             var tex = graphic.mainTexture;
             var rect = TargetRect.rect;
             bool targetChanged = Target != null
-                ? lastImageType != Target.type || lastUseSpriteMesh != Target.useSpriteMesh
+                ? lastImageType != Target.type || lastUseSpriteMesh != Target.useSpriteMesh || lastPixelsPerUnitMultiplier != Target.pixelsPerUnitMultiplier || lastFillCenter != Target.fillCenter || lastPreserveAspect != Target.preserveAspect || (effectScalingMode == EffectScalingMode.ScreenPixels && (lastScreenUnit - imageGeometry.ScreenUnits(Target)).sqrMagnitude > .0001f)
                 : lastFontMaterial != TextTarget.fontSharedMaterial || lastTextBounds != TextTarget.textBounds;
-            if (dirty || wasPreview != ShouldRender || lastSprite != sprite || lastTexture != tex || lastRect != rect || targetChanged || lastExpand != expandSimpleMesh)
+            if(targetChanged && Target!=null) ReleaseEdgeField();
+            if (dirty || lastQuality != UIEffectsQuality.Current || wasPreview != ShouldRender || lastSprite != sprite || lastTexture != tex || lastRect != rect || targetChanged || lastExpand != expandSimpleMesh || lastScalingMode != effectScalingMode || lastUseSharedEffectMaterials != useSharedEffectMaterials || lastEdgeRenderingMode != edgeRenderingMode || lastUseCachedEdgeField != useCachedEdgeField)
                 Refresh();
+            }
+            if (!Application.isPlaying && gpuShineActive) UpdateGpuClock();
+            if(ShouldRender && visible) TryBuildEdgeField();
+#if UNITY_EDITOR
+            if(!Application.isPlaying && ShouldRender && visible && edgeFieldRequested && !edgeFieldFailed && !HasCachedEdgeField) UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+#endif
             double now=Time.realtimeSinceStartupAsDouble;
             float editorDelta=(float)Math.Min(.1,Math.Max(0,now-lastEditorTick));
             lastEditorTick=now;
+            if (!ShouldRender || !visible || !(Application.isPlaying || animateInEditor)) { animationPending = 0; return; }
+            if (!needsRuntimeAnimation) return;
             particleEngine.Tick(this,editorDelta);
-            atmosphere.Tick(this,Application.isPlaying ? (useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime) : editorDelta);
-            if (!ShouldRender || !(Application.isPlaying || animateInEditor)) return;
-            bool animated = false;
-            if (modules != null) foreach (var module in modules) if (module != null && module.enabled && module.Animated) { animated = true; break; }
-            if (!animated) return;
-            animationTime += Application.isPlaying ? (useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime) : editorDelta;
-            if (renderedMaterial != null) ApplyModules(renderedMaterial, animationTime);
+            float dt=Application.isPlaying ? (useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime) : editorDelta;
+            atmosphere.Tick(this,dt);
+            if (!hasAnimatedMaterial) return;
+            animationTime += dt;
+            animationPending += dt;
+            if (animationPending < UIEffectsQuality.Interval) return;
+            animationPending = 0;
+            if (renderedMaterial != null && modules != null)
+                foreach(var module in modules) if(module!=null && module.enabled && QualityAllows(module) && module.Animated) module.Apply(renderedMaterial,animationTime,true);
         }
 
         public void Refresh()
         {
             dirty = false;
+            lastQuality = UIEffectsQuality.Current;
+            SyncGpuShine();
+            hasAnimatedMaterial = false;
+            if (modules != null) foreach (var m in modules) if (m != null && m.enabled && QualityAllows(m) && m.Animated && !(gpuShineActive && m is ShineEffect)) { hasAnimatedMaterial = true; break; }
+            if(!ShouldRender || !CanUseVertexGradient()) ReleaseGradientMaterial();
+            if(!ShouldRender || !WantsEdgeField() || lastSprite!=ActiveSprite || (graphic!=null && lastTexture!=graphic.mainTexture) || (TargetRect!=null && lastRect!=TargetRect.rect) || lastScalingMode!=effectScalingMode) ReleaseEdgeField();
             if (Target == null && TextTarget == null) return;
+            if (IsBaked) { needsRuntimeAnimation = false; particleEngine.Release(); atmosphere.Release(); tmpAdapter.Detach(); ReleaseMaterial(); graphic.SetVerticesDirty(); graphic.SetMaterialDirty(); return; }
             particleEngine.Sync(this);
             atmosphere.Sync(this);
+            needsRuntimeAnimation = hasAnimatedMaterial || Get<ParticleEffect>()?.enabled == true || Get<LightningEffect>()?.enabled == true || Get<VolumetricLightEffect>()?.enabled == true;
             tmpAdapter.Sync(this);
             wasPreview = ShouldRender;
             lastSprite = ActiveSprite;
             lastTexture = graphic.mainTexture;
             lastRect = TargetRect.rect;
-            if (Target != null) { lastImageType = Target.type; lastUseSpriteMesh = Target.useSpriteMesh; }
+            if (Target != null) { lastImageType = Target.type; lastUseSpriteMesh = Target.useSpriteMesh; lastPixelsPerUnitMultiplier = Target.pixelsPerUnitMultiplier; lastFillCenter = Target.fillCenter; lastPreserveAspect = Target.preserveAspect; lastScreenUnit = effectScalingMode==EffectScalingMode.ScreenPixels ? imageGeometry.ScreenUnits(Target) : Vector2.one; if (ShouldRender && Target.canvas != null && UsesLayoutShader()) { Target.canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1; Target.canvas.rootCanvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1; } }
             if (TextTarget != null) { lastFontMaterial = TextTarget.fontSharedMaterial; lastTextBounds = TextTarget.textBounds; }
             lastExpand = expandSimpleMesh;
+            lastScalingMode = effectScalingMode;
+            lastUseSharedEffectMaterials = useSharedEffectMaterials;
+            lastEdgeRenderingMode = edgeRenderingMode;
+            lastUseCachedEdgeField = useCachedEdgeField;
             if (renderedMaterial != null)
             {
                 ResetPreviouslyApplied(renderedMaterial);
-                if (ShouldRender) { ConfigureGeometryUniforms(renderedMaterial); ApplyModules(renderedMaterial,animationTime); RememberModules(); }
+                if (ShouldRender) { SetQualityKeywords(renderedMaterial); ConfigureGeometryUniforms(renderedMaterial); ApplyModules(renderedMaterial,AnimationTime); ConfigureGpuShine(renderedMaterial); ConfigureEdgeField(renderedMaterial); RememberModules(); }
             }
             if (TextTarget != null) TextTarget.havePropertiesChanged = true;
             graphic.SetVerticesDirty();
@@ -144,7 +307,7 @@ namespace ModularUIEffects
         }
 
         public void ApplySettings() => Refresh();
-        public void RestartAnimation() { animationTime = 0; Refresh(); particleEngine.Restart(); atmosphere.Restart(); }
+        public void RestartAnimation() { ResetAnimationClock(); Refresh(); particleEngine.Restart(); atmosphere.Restart(); }
 
         public bool PlayParticles(string id)
         {
@@ -163,16 +326,30 @@ namespace ModularUIEffects
         public void ResumeParticles()=>particleEngine.Resume();
         public void RestartParticles()=>particleEngine.Restart();
 
-        Shader ResolveShader() => IsTextTarget ? tmpAdapter.ResolveShader(tmpShaderOverride) : (shaderOverride != null ? shaderOverride : Resources.Load<Shader>("ModularUI/UISpriteEffects"));
+        static Shader defaultImageShader;
+        Shader ResolveShader() => IsTextTarget ? tmpAdapter.ResolveShader(tmpShaderOverride) : (shaderOverride != null ? shaderOverride : (defaultImageShader != null ? defaultImageShader : (defaultImageShader = Resources.Load<Shader>("ModularUI/UISpriteEffects"))));
 
         public Material GetModifiedMaterial(Material baseMaterial)
         {
-            if (!ShouldRender || (Target == null && TextTarget == null) || baseMaterial == null || GetComponent<Mask>() != null) return baseMaterial;
-            if (IsTextTarget && !tmpAdapter.Supports(baseMaterial)) return baseMaterial;
+            if (!ShouldRender || (Target == null && TextTarget == null) || baseMaterial == null || GetComponent<Mask>() != null) { ReleaseGradientMaterial(); ReleaseSharedEffectMaterial(); return baseMaterial; }
+            if(CanUseVertexGradient() && baseMaterial.shader.name=="UI/Default")
+            {
+                ReleaseMaterial();
+                if(gradientMaterial==null || gradientMaterial.key!=baseMaterial || gradientMaterial.material==null)
+                {
+                    ReleaseGradientMaterial();
+                    gradientMaterial=VertexGradientMaterialCache.Acquire(baseMaterial,CopyUIState);
+                }
+                else CopyUIState(baseMaterial,gradientMaterial.material);
+                return gradientMaterial.material;
+            }
+            ReleaseGradientMaterial();
+            if (IsTextTarget && !tmpAdapter.Supports(baseMaterial)) { ReleaseSharedEffectMaterial(); return baseMaterial; }
             var shader = ResolveShader();
             if (shader == null || !shader.isSupported)
             {
                 if (!warned) { warned = true; Debug.LogWarning("Modular UI Effects shader is missing or unsupported. Keep its Resources folder intact.",this); }
+                ReleaseSharedEffectMaterial();
                 return baseMaterial;
             }
             if (renderedMaterial == null || renderedMaterial.shader != shader)
@@ -182,11 +359,44 @@ namespace ModularUIEffects
             }
             ResetPreviouslyApplied(renderedMaterial);
             CopyUIState(baseMaterial, renderedMaterial);
+            SetQualityKeywords(renderedMaterial);
             if (IsTextTarget) tmpAdapter.CopyFontState(baseMaterial, renderedMaterial);
             ConfigureGeometryUniforms(renderedMaterial);
-            ApplyModules(renderedMaterial, animationTime);
+            ApplyModules(renderedMaterial, AnimationTime);
+            ConfigureGpuShine(renderedMaterial);
+            ConfigureEdgeField(renderedMaterial);
             RememberModules();
-            return renderedMaterial;
+            if (!CanShareEffectMaterial(baseMaterial)) { ReleaseSharedEffectMaterial(); return renderedMaterial; }
+            var key = SharedEffectMaterialCache.CreateKey(renderedMaterial);
+            if (sharedEffectMaterial != null && sharedEffectMaterial.material != null && sharedEffectMaterial.key.Equals(key)) return sharedEffectMaterial.material;
+            var next = SharedEffectMaterialCache.Acquire(key, renderedMaterial);
+            ReleaseSharedEffectMaterial();
+            sharedEffectMaterial = next;
+            return next.material;
+        }
+
+        bool CanShareEffectMaterial(Material source)
+        {
+            if (!useSharedEffectMaterials || hasAnimatedMaterial || shaderOverride != null || tmpShaderOverride != null || renderedMaterial == null) return false;
+            if (Target != null && (Target.GetType() != typeof(Image) || source.shader.name != "UI/Default")) return false;
+            if (Target != null && ActiveSprite != null && ActiveSprite.associatedAlphaSplitTexture != null) return false;
+            if (IsTextTarget)
+            {
+                var g = Get<GradientEffect>();
+                if (g != null && g.enabled && g.ResolvedTextMapping == GradientMapping.EntireGraphic) return false;
+                if (Get<ShineEffect>()?.enabled == true || Get<DissolveEffect>()?.enabled == true || Get<LiquidGlassEffect>()?.enabled == true) return false;
+            }
+            var name = renderedMaterial.shader.name;
+            return name == "ModularUI/SpriteEffects" || name == "ModularUI/TMPUIEffects";
+        }
+        void ReleaseSharedEffectMaterial()
+        {
+            SharedEffectMaterialCache.Release(sharedEffectMaterial);
+            sharedEffectMaterial = null;
+        }
+        void CheckSharedGeometry()
+        {
+            if (sharedEffectMaterial != null && renderedMaterial != null && !sharedEffectMaterial.key.Equals(SharedEffectMaterialCache.CreateKey(renderedMaterial))) dirty = true;
         }
 
         static readonly string[] StencilProperties = { "_StencilComp", "_Stencil", "_StencilOp", "_StencilWriteMask", "_StencilReadMask", "_ColorMask", "_UseUIAlphaClip" };
@@ -211,6 +421,125 @@ namespace ModularUIEffects
             m.SetVector("_SpriteBounds",s != null ? DataUtility.GetOuterUV(s) : new Vector4(0,0,1,1));
             m.SetVector("_LocalRect",new Vector4(rect.xMin,rect.yMin,Mathf.Max(.0001f,rect.width),Mathf.Max(.0001f,rect.height)));
             m.SetFloat("_SpatialAllowed",SpatialSupported ? 1 : 0);
+            imageGeometry.Apply(m, effectScalingMode);
+        }
+
+        bool CanUseVertexGradient()
+        {
+            var image=Target;
+            if(!useVertexGradient || image==null || image.GetType()!=typeof(Image) || shaderOverride!=null || image.material==null || image.material.shader.name!="UI/Default" || !VertexGradientMaterialCache.Supported) return false;
+            if(image.type!=Image.Type.Simple && image.type!=Image.Type.Sliced) return false;
+            var sprite=ActiveSprite;
+            if(sprite!=null && sprite.associatedAlphaSplitTexture!=null)return false;
+            var g=Get<GradientEffect>();
+            if(g==null || !g.enabled || g.strength<=0 || g.preserveSourceEdge>0 || (g.style!=GradientStyle.Vertical && g.style!=GradientStyle.Horizontal)) return false;
+            if(modules!=null)foreach(var m in modules)
+            {
+                if(m==null || !m.enabled || !QualityAllows(m) || m==g)continue;
+                if(m is ParticleEffect || m is LightningEffect || m is VolumetricLightEffect)continue;
+                if(m is ColorEffect c && c.tint==Color.white && c.replaceColor==0 && c.saturation==1 && c.brightness==1 && c.contrast==1 && c.opacity==1)continue;
+                return false;
+            }
+            foreach(var behaviour in GetComponents<MonoBehaviour>())
+                if(behaviour!=null && behaviour!=this && behaviour!=image && behaviour.isActiveAndEnabled && (behaviour is IMaterialModifier || behaviour is IMeshModifier))return false;
+            return true;
+        }
+        void WriteVertexGradient(VertexHelper vh)
+        {
+            var g=Get<GradientEffect>();if(g==null || vh.currentVertCount==0)return;
+            int axis=g.style==GradientStyle.Horizontal?0:1;
+            UIVertex v=default;
+            float min=float.MaxValue,max=float.MinValue;
+            for(int i=0;i<vh.currentVertCount;i++){vh.PopulateUIVertex(ref v,i);min=Mathf.Min(min,v.position[axis]);max=Mathf.Max(max,v.position[axis]);}
+            Color bottom=g.bottom,top=g.top;
+            if(QualitySettings.activeColorSpace==ColorSpace.Linear){bottom=bottom.linear;top=top.linear;}
+            float strength=Mathf.Clamp01(g.strength)*(g.replaceTextureColor?1:-1);
+            for(int i=0;i<vh.currentVertCount;i++)
+            {
+                vh.PopulateUIVertex(ref v,i);
+                var c=Color.Lerp(bottom,top,Mathf.Clamp01((v.position[axis]-min)/Mathf.Max(max-min,.0001f)));
+                v.uv1=new Vector4(c.r,c.g,c.b,strength);vh.SetUIVertex(v,i);
+            }
+        }
+        void ReleaseGradientMaterial()
+        {
+            VertexGradientMaterialCache.Release(gradientMaterial);gradientMaterial=null;
+        }
+        float EdgeRadius()
+        {
+            var o=Get<OutlineEffect>();var g=Get<GlowEffect>();
+            float a=o!=null && o.enabled && o.color.a>0?Mathf.Clamp(o.width,0,16):0;
+            float b=g!=null && g.enabled && g.color.a>0 && (g.intensity>0 || g.innerIntensity>0)?Mathf.Clamp(g.radius,0,24):0;
+            var shadow=Get<ShadowEffect>();var bevel=Get<BevelEffect>();var bezel=Get<BezelEffect>();
+            float c=shadow!=null && shadow.enabled && shadow.color.a>0 ? shadow.Padding : 0;
+            float d=bevel!=null && bevel.enabled && bevel.depth>0 ? Mathf.Clamp(bevel.thickness,0,32) : 0;
+            float e=bezel!=null && bezel.enabled && bezel.color.a>0 ? Mathf.Clamp(bezel.thickness,0,32) : 0;
+            return Mathf.Max(Mathf.Max(a,b),Mathf.Max(c,Mathf.Max(d,e)));
+        }
+        bool WantsEdgeField() => useCachedEdgeField && edgeRenderingMode != EdgeRenderingMode.LegacyQuality && (edgeRenderingMode == EdgeRenderingMode.OptimizedQuality || !NeedsLegacyDepth()) && Target!=null && shaderOverride==null && (effectScalingMode==EffectScalingMode.UILayoutUnits || effectScalingMode==EffectScalingMode.Relative) && EdgeRadius()>0;
+        bool NeedsLegacyDepth() => Get<BevelEffect>()?.enabled == true || Get<BezelEffect>()?.enabled == true || Get<ExtrusionEffect>()?.enabled == true;
+        void RequestEdgeField()
+        {
+            if(!WantsEdgeField() || !imageGeometry.TryEdgeFieldKey(Target,ActiveSprite,effectScalingMode,EdgeRadius(),out var key)){ReleaseEdgeField();return;}
+            if(edgeFieldRequested && edgeFieldKey.Equals(key))return;
+            ReleaseEdgeField();edgeFieldKey=key;edgeFieldRequested=true;edgeFieldSince=Time.realtimeSinceStartupAsDouble;
+#if UNITY_EDITOR
+            if(!Application.isPlaying)UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+#endif
+        }
+        void TryBuildEdgeField()
+        {
+            if(!edgeFieldRequested || edgeFieldFailed || HasCachedEdgeField || Time.realtimeSinceStartupAsDouble-edgeFieldSince<.08)return;
+            var result=SpriteEdgeFieldCache.Acquire(edgeFieldKey,out edgeField);
+            if(result==SpriteEdgeFieldCache.Result.Unsupported)edgeFieldFailed=true;
+            if(result==SpriteEdgeFieldCache.Result.Success)
+            {
+                if(renderedMaterial!=null)ConfigureEdgeField(renderedMaterial);
+                dirty = true;
+#if UNITY_EDITOR
+                if(!Application.isPlaying)UnityEditor.SceneView.RepaintAll();
+#endif
+            }
+        }
+        void ReleaseEdgeField()
+        {
+            SpriteEdgeFieldCache.Release(edgeField);edgeField=null;edgeFieldRequested=false;edgeFieldFailed=false;
+            if(renderedMaterial!=null)ConfigureEdgeField(renderedMaterial);
+        }
+        void ConfigureEdgeField(Material m)
+        {
+            if(!m.HasProperty("_FxEdgeField"))return;
+            if(HasCachedEdgeField && WantsEdgeField() && imageGeometry.TryEdgeFieldKey(Target,ActiveSprite,effectScalingMode,EdgeRadius(),out var key) && key.Equals(edgeFieldKey))
+            {
+                m.SetTexture("_FxEdgeField",edgeField.texture);m.SetVector("_FxEdgeFieldUV",edgeField.uv);m.SetFloat("_FxEdgeFieldRange",edgeField.range);
+                m.EnableKeyword("MODULAR_FX_EDGE_FIELD");
+                SetQualityKeywords(m);
+            }
+            else {m.DisableKeyword("MODULAR_FX_EDGE_FIELD");m.SetTexture("_FxEdgeField",Texture2D.whiteTexture);
+                if(m.shader.name=="ModularUI/SpriteEffects" && (Get<ShadowEffect>()?.enabled==true || Get<BevelEffect>()?.enabled==true || Get<BezelEffect>()?.enabled==true))m.DisableKeyword("MODULAR_FX_EDGE_ONLY");}
+        }
+        static float Clock(bool unscaled)=>unscaled?Time.unscaledTime:Time.time;
+        static void UpdateGpuClock()
+        {
+            if(gpuClockFrame==Time.frameCount)return;
+            gpuClockFrame=Time.frameCount;Shader.SetGlobalVector("_ModularUIFxTime",new Vector4(Time.time,Time.unscaledTime,0,0));
+        }
+        void StopGpuShine(){if(gpuShineActive)animationTime=AnimationTime;gpuShineActive=false;}
+        void ResetAnimationClock(){animationTime=0;if(gpuShineActive)gpuShineOrigin=gpuShineSynchronized?0:Clock(gpuShineUnscaled);}
+        void SyncGpuShine()
+        {
+            var shine=Get<ShineEffect>();
+            bool active=useGpuShine && Application.isPlaying && ShouldRender && shaderOverride==null && tmpShaderOverride==null && shine!=null && shine.enabled && shine.Animated;
+            if(active && modules!=null)foreach(var m in modules)if(m!=null && m!=shine && m.enabled && QualityAllows(m) && m.Animated){active=false;break;}
+            if(gpuShineActive && (!active || gpuShineUnscaled!=useUnscaledTime || gpuShineSynchronized!=synchronizeGpuShine))StopGpuShine();
+            if(active && !gpuShineActive){gpuShineUnscaled=useUnscaledTime;gpuShineSynchronized=synchronizeGpuShine;gpuShineOrigin=gpuShineSynchronized?0:Clock(gpuShineUnscaled)-animationTime;gpuShineActive=true;}
+            if(gpuShineActive)UpdateGpuClock();
+        }
+        void ConfigureGpuShine(Material m)
+        {
+            if(!m.HasProperty("_FxShineClock"))return;
+            var shine=Get<ShineEffect>();
+            m.SetVector("_FxShineClock",gpuShineActive && shine!=null?new Vector4(1,shine.cyclesPerSecond,shine.phase-gpuShineOrigin*shine.cyclesPerSecond,gpuShineUnscaled?1:0):Vector4.zero);
         }
 
         public void SetGlassBackdrop(Texture texture)
@@ -227,7 +556,7 @@ namespace ModularUIEffects
                 material.SetFloat("_GlassHasBackdrop",glassBackdrop != null ? 1 : 0);
             }
             if (modules == null) return;
-            foreach (var module in modules) if (module != null) module.Apply(material,time,module.enabled);
+            foreach (var module in modules) if (module != null) module.Apply(material,time,module.enabled && QualityAllows(module));
         }
         void ResetPreviouslyApplied(Material material)
         {
@@ -241,6 +570,7 @@ namespace ModularUIEffects
         }
         void ReleaseMaterial()
         {
+            ReleaseSharedEffectMaterial();
             appliedModules.Clear();
             if (renderedMaterial == null) return;
             if (Application.isPlaying) Destroy(renderedMaterial); else DestroyImmediate(renderedMaterial);
@@ -250,11 +580,34 @@ namespace ModularUIEffects
         public float RequiredPadding()
         {
             float pad = 0;
-            if (modules != null) foreach (var module in modules) if (module != null && module.enabled) pad = Mathf.Max(pad,module.Padding);
+            if (modules != null) foreach (var module in modules) if (module != null && module.enabled && QualityAllows(module)) pad = Mathf.Max(pad,module.Padding);
             return Mathf.Clamp(pad,0,64);
         }
 
+        bool UsesLayoutShader()
+        {
+            var shader = ResolveShader();
+            return shader != null && shader.isSupported && shader.name == "ModularUI/SpriteEffects";
+        }
+
         public override void ModifyMesh(VertexHelper vh)
+        {
+            if (!ShouldRender || Target == null || GetComponent<Mask>() != null) return;
+            if(CanUseVertexGradient()) { ReleaseEdgeField(); imageGeometry.Build(Target,vh,SpatialSupported,effectScalingMode,false,0); WriteVertexGradient(vh); return; }
+            if (UsesLayoutShader())
+            {
+                var previousGeometry = imageGeometry.State;
+                var previousEdge = edgeField;
+                imageGeometry.Build(Target, vh, SpatialSupported, effectScalingMode, expandSimpleMesh, RequiredPadding());
+                RequestEdgeField();
+                if (renderedMaterial != null && (!previousGeometry.Equals(imageGeometry.State) || previousEdge != edgeField)) { imageGeometry.Apply(renderedMaterial, effectScalingMode); ConfigureEdgeField(renderedMaterial); CheckSharedGeometry(); }
+                return;
+            }
+            ReleaseEdgeField();
+            ModifyLegacyMesh(vh);
+        }
+
+        void ModifyLegacyMesh(VertexHelper vh)
         {
             if (!ShouldRender || !expandSimpleMesh || !SpatialSupported || Target == null || Target.type != Image.Type.Simple || Target.useSpriteMesh || vh.currentVertCount != 4 || GetComponent<Mask>() != null) return;
             var shader=ResolveShader();
@@ -311,11 +664,11 @@ namespace ModularUIEffects
         public void SetBlur(float radius) {var m=GetOrAdd<BlurEffect>();m.enabled=radius>0;m.radius=radius;Refresh();}
         public void SetOutline(Color color,float width) {var m=GetOrAdd<OutlineEffect>();m.enabled=width>0;m.color=color;m.width=width;Refresh();}
         public void SetDissolve(float amount) {var m=GetOrAdd<DissolveEffect>();m.enabled=amount>0;m.amount=amount;Refresh();}
-        public void ResetEffects() { modules=SpriteEffectRegistry.Defaults(); animationTime=0; Refresh(); }
+        public void ResetEffects() { modules=SpriteEffectRegistry.Defaults(); ResetAnimationClock(); Refresh(); }
         public string ExportJson() => EffectPresetData.Write(modules ?? new List<SpriteEffectModule>());
         public bool LoadJson(string json)
         {
-            try { var next=EffectPresetData.Read(json); modules=next; animationTime=0; Refresh(); return true; }
+            try { var next=EffectPresetData.Read(json); modules=next; ResetAnimationClock(); Refresh(); return true; }
             catch(Exception e) { Debug.LogWarning("Cannot load sprite effects: "+e.Message,this);return false; }
         }
         public bool ApplyPreset(SpriteEffectPreset preset) => preset!=null && LoadJson(preset.json);
@@ -327,12 +680,13 @@ namespace ModularUIEffects
             if(text!=null)return LoadJson(text.text);
             Debug.LogWarning("Effect preset not found: "+name,this);return false;
         }
-        public Material CreateSnapshotMaterial(float time)
+        public Material CreateSnapshotMaterial(float time, bool layout = false)
         {
             var shader=ResolveShader();
             if(shader==null||!shader.isSupported||Target==null)return null;
             var material=new Material(shader){hideFlags=HideFlags.HideAndDontSave};
             ConfigureGeometryUniforms(material);ApplyModules(material,time);
+            if (!layout && material.HasProperty("_FxLayoutMapping")) material.SetFloat("_FxLayoutMapping",0);
             material.SetColor("_BakeTint",Target.color);
             return material;
         }

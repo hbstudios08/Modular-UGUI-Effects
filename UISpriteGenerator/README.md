@@ -68,3 +68,6 @@ Run Tools > Modular UI > Validate Generator Installation. It checks a white shap
 - New presets: RoyalGoldBezel, DoubleGoldBezel, SilverBevel, EmbossedText, ExtrudedGold.
 - Generator adds BakedBevelLayer via existing discovery; settings stored in numeric moduleValues (bevel.*). No runtime dependency. Baked layer supports inner bevel, metal bezel, double bezel and engraved shading, not outer extrusion.
 - Test original presets, TMP metallic per-character mapping, masking, particle texture override and new effects before shipping.
+
+## V10.1 shared integration
+See `SHARED_GENERATOR_UPDATE.md` at the package root. Both packages are required. The shared browser replaces the old built-in-only dropdown, supports the existing effect and particle JSON formats, and can save a complete recipe or legacy effect JSON. Shader modules render through the existing bake shader. Live overlays are editable/applicable but are not baked into PNGs.

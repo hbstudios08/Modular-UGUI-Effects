@@ -21,6 +21,7 @@ Shader "Hidden/ModularUI/SpriteEffectsBake"
         [HideInInspector] _ExtrudeColor ("Extrusion Color", Color) = (.3,.15,0,1)
 
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
+        [HideInInspector] _TextureSampleAdd ("Texture Sample Add", Vector) = (0,0,0,0)
         _Color ("UI Tint", Color) = (1,1,1,1)
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -30,11 +31,18 @@ Shader "Hidden/ModularUI/SpriteEffectsBake"
         _ColorMask ("Color Mask", Float) = 15
         [Toggle(UNITY_UI_ALPHACLIP)] _UseUIAlphaClip ("Use Alpha Clip", Float) = 0
         [HideInInspector] _SpriteBounds ("Sprite UV Bounds", Vector) = (0,0,1,1)
+        [HideInInspector] _FxScalingMode ("Effect Scaling", Float) = 0
+        [HideInInspector] _FxLayoutSize ("Layout Size", Vector) = (1,1,0,0)
+        [HideInInspector] _FxInnerLayout ("Inner Layout", Vector) = (0,0,1,1)
+        [HideInInspector] _FxOuterUV ("Outer UV", Vector) = (0,0,1,1)
+        [HideInInspector] _FxInnerUV ("Inner UV", Vector) = (0,0,1,1)
+        [HideInInspector] _FxLayoutMapping ("Layout Sampling", Float) = 0
         [HideInInspector] _LocalRect ("Local Rect", Vector) = (0,0,1,1)
         [HideInInspector] _SpatialAllowed ("Spatial Allowed", Float) = 1
         [HideInInspector] _FxTint ("Effect Tint", Color) = (1,1,1,1)
         [HideInInspector] _FxColorParams ("Color Params", Vector) = (0,1,1,1)
         [HideInInspector] _FxOpacity ("Opacity", Float) = 1
+        [HideInInspector] _FxPreserveEdge ("Preserve Source Edge", Float) = 0
         [HideInInspector] _GradTop ("Gradient Top", Color) = (1,1,1,1)
         [HideInInspector] _GradBottom ("Gradient Bottom", Color) = (1,1,1,1)
         [HideInInspector] _GradDark ("Gradient Dark", Color) = (1,1,1,1)
@@ -74,7 +82,7 @@ Shader "Hidden/ModularUI/SpriteEffectsBake"
             float4 frag(v2f_img i):SV_Target
             {
                 float2 uv=lerp(_BakeUV.xy,_BakeUV.zw,i.uv);
-                float2 localUV=(uv-_SpriteBounds.xy)/max(_SpriteBounds.zw-_SpriteBounds.xy,float2(.0001,.0001));
+                float2 localUV=_FxLayoutMapping>.5 ? i.uv : (uv-_SpriteBounds.xy)/max(_SpriteBounds.zw-_SpriteBounds.xy,float2(.0001,.0001));
                 return FxStraight(FxLiquidGlass(FxEvaluate(uv,localUV,_BakeTint),localUV,localUV));
             }
             ENDCG

@@ -3,6 +3,9 @@
 float4 _FxTint,_FxColorParams,_GradTop,_GradBottom,_GradDark,_GradReflection,_GradParams,_GradBand;
 float4 _ShineColor,_ShineParams,_DissolveColor,_DissolveParams,_PulseParams;
 float _FxOpacity;
+#ifdef MODULAR_FX_GPU_SHINE
+float4 _FxShineClock,_ModularUIFxTime;
+#endif
 
 float3 FxGradient(float2 localUV)
 {
@@ -20,12 +23,12 @@ float3 FxGradient(float2 localUV)
     return lerp(_GradBottom.rgb,_GradTop.rgb,t);
 }
 
-float4 FxStyleBodyMapped(float4 c,float2 localUV,float2 gradientUV)
+float4 FxStyleBodyMasked(float4 c,float2 localUV,float2 gradientUV,float gradientWeight)
 {
     if(_GradParams.x>0)
     {
         float3 gradient=FxGradient(gradientUV);
-        c.rgb=lerp(c.rgb,lerp(c.rgb*gradient,gradient,_GradParams.z),_GradParams.x);
+        c.rgb=lerp(c.rgb,lerp(c.rgb*gradient,gradient,_GradParams.z),_GradParams.x*gradientWeight);
     }
     c.rgb=lerp(c.rgb*_FxTint.rgb,_FxTint.rgb,_FxColorParams.x);
     c.a*=_FxTint.a;
@@ -34,11 +37,20 @@ float4 FxStyleBodyMapped(float4 c,float2 localUV,float2 gradientUV)
     c.rgb=max(0,(c.rgb-.5)*_FxColorParams.w+.5)*_FxColorParams.z;
     if(_ShineParams.x>0)
     {
-        float d=dot(localUV-.5,float2(cos(_ShineParams.z),sin(_ShineParams.z)))-_ShineParams.w;
+        float position=_ShineParams.w;
+        #ifdef MODULAR_FX_GPU_SHINE
+        if(_FxShineClock.x>.5)position=lerp(-.8,.8,frac(lerp(_ModularUIFxTime.x,_ModularUIFxTime.y,_FxShineClock.w)*_FxShineClock.y+_FxShineClock.z));
+        #endif
+        float d=dot(localUV-.5,float2(cos(_ShineParams.z),sin(_ShineParams.z)))-position;
         float band=1-smoothstep(0,max(.001,_ShineParams.y),abs(d));
         c.rgb+=_ShineColor.rgb*band*_ShineParams.x*_ShineColor.a;
     }
     return c;
+}
+
+float4 FxStyleBodyMapped(float4 c,float2 localUV,float2 gradientUV)
+{
+    return FxStyleBodyMasked(c,localUV,gradientUV,1);
 }
 
 float4 FxStyleBody(float4 c,float2 localUV)

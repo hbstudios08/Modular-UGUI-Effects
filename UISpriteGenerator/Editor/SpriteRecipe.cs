@@ -22,6 +22,20 @@ namespace ModularUISprites
         public Vector2 shadowOffset = new Vector2(0,-5);
         public Vector4 slice = new Vector4(40,40,40,40);
         public float shapeParameter = .45f;
+        public string effectJson = "";
+        public float effectTime;
+        public Vector2 effectLayoutSize;
+        public bool neutralEffectBase = true;
+        public bool useLegacyBake, autoEffectPadding = true;
+        public string sourceSpriteGuid = "";
+        public long sourceSpriteId;
+        public int sourceImageType, sourceFillMethod, sourceFillOrigin, previewScalingMode, previewEdgeMode;
+        public Color sourceTint = Color.white;
+        public bool sourcePreserveAspect, sourceUseSpriteMesh, sourceFillCenter = true, sourceFillClockwise = true;
+        public bool previewCachedEdge = true, previewExpand = true, previewVertexGradient = true;
+        public float sourcePixelsMultiplier = 1, sourceFillAmount = 1;
+        public string glassBackdropGuid = "";
+        public bool allowOmitLiveEffects;
         public List<ModuleValue> moduleValues = new List<ModuleValue>();
         public float Get(string key, float fallback = 0)
         {

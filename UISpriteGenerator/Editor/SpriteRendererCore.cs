@@ -28,6 +28,26 @@ namespace ModularUISprites
     {
         public static Texture2D Generate(SpriteRecipe r,int limit=2048)
         {
+            var modules=GeneratorRuntimeEffects.Read(r);
+            bool styled=modules.Exists(m=>m.enabled&&GeneratorRuntimeEffects.IsShaderEffect(m));
+            bool captured=!string.IsNullOrEmpty(r.sourceSpriteGuid);
+            if(!styled&&!captured)return GenerateBase(r,limit);
+            if(r.useLegacyBake && captured)throw new System.InvalidOperationException("Captured source requires the runtime renderer. Clear captured source to use legacy bake.");
+            var source=GenerateBase(r,r.useLegacyBake?limit:2048);
+            int w=Mathf.Clamp(r.width,8,2048),h=Mathf.Clamp(r.height,8,2048);
+            float scale=Mathf.Min(1f,Mathf.Max(8,limit)/(float)Mathf.Max(w,h));
+            try{return r.useLegacyBake?GeneratorRuntimeEffects.Render(source,r,modules):RuntimeSpritePreview.Render(source,r,Mathf.Max(1,Mathf.RoundToInt(w*scale)),Mathf.Max(1,Mathf.RoundToInt(h*scale)));}
+            finally{Object.DestroyImmediate(source);}
+        }
+        public static Texture2D GenerateBase(SpriteRecipe r,int limit=2048)
+        {
+            if(r.neutralEffectBase)
+            {
+                r=JsonUtility.FromJson<SpriteRecipe>(JsonUtility.ToJson(r));
+                r.fill="Solid";r.color=Color.white;r.borderFill="Solid";r.borderColor=Color.white;
+                if(r.fillEnabled)r.borderWidth=0;
+                r.glowEnabled=false;r.shadowEnabled=false;r.Set("bevel.enabled",0);
+            }
             int w=Mathf.Clamp(r.width,8,2048),h=Mathf.Clamp(r.height,8,2048);
             float scale=Mathf.Min(1f,Mathf.Max(8,limit)/(float)Mathf.Max(w,h));
             int tw=Mathf.Max(1,Mathf.RoundToInt(w*scale)),th=Mathf.Max(1,Mathf.RoundToInt(h*scale));

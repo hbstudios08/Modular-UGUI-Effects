@@ -141,7 +141,7 @@ namespace ModularUISprites
             {
                 string json=File.ReadAllText(p);
                 if(full){var next=new SpriteSheetProject();JsonUtility.FromJsonOverwrite(json,next);if(next.recipe==null||next.sheet==null)throw new ArgumentException("Invalid sheet project.");project=next;}
-                else{var next=new SpriteRecipe();JsonUtility.FromJsonOverwrite(json,next);project.recipe=next;}
+                else{project.recipe=SharedSpritePresets.LoadJson(json,System.IO.Path.GetFileNameWithoutExtension(p),project.recipe);}
                 baseDirty=true;frameDirty=true;started=EditorApplication.timeSinceStartup;status=null;
             }
             catch(Exception e){status=e.Message;}
