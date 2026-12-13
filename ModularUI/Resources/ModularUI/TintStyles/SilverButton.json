@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "fill": {
+    "r": 0.8627450980392157,
+    "g": 0.8980392156862745,
+    "b": 0.9450980392156862,
+    "a": 1
+  },
+  "border": {
+    "r": 0.9294117647058824,
+    "g": 0.9490196078431372,
+    "b": 1.0,
+    "a": 1
+  },
+  "highlightColor": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1
+  },
+  "highlight": 0.35,
+  "shadow": 0.45,
+  "contrast": 1,
+  "brightness": 1,
+  "saturation": 1,
+  "borderBrightness": 1.1,
+  "borderStrength": 1,
+  "adaptive": true,
+  "borderEnabled": true,
+  "bevelLighting": true,
+  "fillGradient": {
+    "mode": 1,
+    "bottom": {
+      "r": 0.4745098039215686,
+      "g": 0.5333333333333333,
+      "b": 0.6078431372549019,
+      "a": 1
+    },
+    "angle": 90,
+    "metallicStrength": 0.65
+  },
+  "borderGradient": {
+    "mode": 0,
+    "bottom": {
+      "r": 0.9294117647058824,
+      "g": 0.9490196078431372,
+      "b": 1.0,
+      "a": 1
+    },
+    "angle": 90,
+    "metallicStrength": 0.65
+  },
+  "shine": {
+    "enabled": false
+  },
+  "palette": "Silver"
+}

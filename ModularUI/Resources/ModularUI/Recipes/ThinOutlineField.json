@@ -1,0 +1,69 @@
+{
+  "name": "ThinOutlineField",
+  "width": 512,
+  "height": 128,
+  "shape": "Rounded Rectangle",
+  "fill": "Solid",
+  "borderFill": "Solid",
+  "color": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "top": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "bottom": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "cornerRadius": 14,
+  "padding": 2,
+  "borderWidth": 0,
+  "feather": 1,
+  "fillEnabled": true,
+  "glowEnabled": false,
+  "shadowEnabled": false,
+  "nineSlice": true,
+  "borderColor": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "pixelsPerUnit": 100,
+  "slice": {
+    "x": 24,
+    "y": 24,
+    "z": 24,
+    "w": 24
+  },
+  "moduleValues": [
+    {
+      "key": "bevel.enabled",
+      "value": 0
+    }
+  ],
+  "effectLayoutSize": {
+    "x": 192,
+    "y": 48
+  },
+  "neutralEffectBase": true,
+  "autoSlice": true,
+  "previewHighQuality": true,
+  "previewCachedEdge": true,
+  "previewExpand": true,
+  "previewEdgeMode": 0,
+  "supersampling": 2,
+  "previewReferencePPU": 100,
+  "autoEffectPadding": true,
+  "effectJson": "{\"version\":1,\"modules\":[{\"id\":\"outline\",\"json\":\"{\\\"enabled\\\":true,\\\"color\\\":{\\\"r\\\":1,\\\"g\\\":1,\\\"b\\\":1,\\\"a\\\":1},\\\"width\\\":1.5,\\\"softness\\\":0.25}\"}]}",
+  "paddingAsShapeInset": false,
+  "preserveOuterEffectsAtZeroPadding": true
+}

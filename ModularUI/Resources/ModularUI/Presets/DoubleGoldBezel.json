@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "bezel",
+      "json": "{\"enabled\":true,\"thickness\":10,\"doubleBezel\":true}"
+    }
+  ]
+}

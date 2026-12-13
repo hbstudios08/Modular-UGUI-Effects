@@ -1,0 +1,69 @@
+{
+  "name": "FramedPanel",
+  "width": 1024,
+  "height": 640,
+  "shape": "Rounded Rectangle",
+  "fill": "Solid",
+  "borderFill": "Solid",
+  "color": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "top": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "bottom": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "cornerRadius": 48,
+  "padding": 2,
+  "borderWidth": 0,
+  "feather": 1,
+  "fillEnabled": true,
+  "glowEnabled": false,
+  "shadowEnabled": false,
+  "nineSlice": true,
+  "borderColor": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "pixelsPerUnit": 100,
+  "slice": {
+    "x": 24,
+    "y": 24,
+    "z": 24,
+    "w": 24
+  },
+  "moduleValues": [
+    {
+      "key": "bevel.enabled",
+      "value": 0
+    }
+  ],
+  "effectLayoutSize": {
+    "x": 640,
+    "y": 400
+  },
+  "neutralEffectBase": true,
+  "autoSlice": true,
+  "previewHighQuality": true,
+  "previewCachedEdge": true,
+  "previewExpand": true,
+  "previewEdgeMode": 0,
+  "supersampling": 2,
+  "previewReferencePPU": 100,
+  "autoEffectPadding": true,
+  "effectJson": "{\"version\":1,\"modules\":[{\"id\":\"bezel\",\"json\":\"{\\\"enabled\\\":true,\\\"thickness\\\":6,\\\"doubleBezel\\\":true,\\\"color\\\":{\\\"r\\\":0.73,\\\"g\\\":0.73,\\\"b\\\":0.73,\\\"a\\\":1},\\\"highlightColor\\\":{\\\"r\\\":1,\\\"g\\\":1,\\\"b\\\":1,\\\"a\\\":1},\\\"shadowColor\\\":{\\\"r\\\":0.28,\\\"g\\\":0.28,\\\"b\\\":0.28,\\\"a\\\":1},\\\"independentRings\\\":true,\\\"outerBorderThickness\\\":3,\\\"borderSpacing\\\":7,\\\"innerBorderThickness\\\":1.5,\\\"innerBorderOpacity\\\":1}\"},{\"id\":\"bevel\",\"json\":\"{\\\"enabled\\\":true,\\\"style\\\":0,\\\"thickness\\\":2,\\\"depth\\\":0.25,\\\"softness\\\":0.5,\\\"lightAngle\\\":135,\\\"highlightColor\\\":{\\\"r\\\":1,\\\"g\\\":1,\\\"b\\\":1,\\\"a\\\":1},\\\"shadowColor\\\":{\\\"r\\\":0.22,\\\"g\\\":0.22,\\\"b\\\":0.22,\\\"a\\\":1}}\"}]}",
+  "paddingAsShapeInset": false,
+  "preserveOuterEffectsAtZeroPadding": true
+}

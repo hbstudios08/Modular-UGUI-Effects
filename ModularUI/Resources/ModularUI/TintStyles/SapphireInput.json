@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "fill": {
+    "r": 0.06666666666666667,
+    "g": 0.11764705882352941,
+    "b": 0.17647058823529413,
+    "a": 1
+  },
+  "border": {
+    "r": 0.34509803921568627,
+    "g": 0.47058823529411764,
+    "b": 0.6078431372549019,
+    "a": 1
+  },
+  "highlightColor": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1
+  },
+  "highlight": 0,
+  "shadow": 0,
+  "contrast": 1,
+  "brightness": 1,
+  "saturation": 1,
+  "borderBrightness": 1,
+  "borderStrength": 1,
+  "adaptive": true,
+  "borderEnabled": true,
+  "bevelLighting": false,
+  "fillGradient": {
+    "mode": 1,
+    "bottom": {
+      "r": 0.12549019607843137,
+      "g": 0.2,
+      "b": 0.2980392156862745,
+      "a": 1
+    },
+    "angle": 90,
+    "metallicStrength": 0.65
+  },
+  "borderGradient": {
+    "mode": 0,
+    "bottom": {
+      "r": 0.34509803921568627,
+      "g": 0.47058823529411764,
+      "b": 0.6078431372549019,
+      "a": 1
+    },
+    "angle": 90,
+    "metallicStrength": 0.65
+  },
+  "shine": {
+    "enabled": false
+  },
+  "palette": "Sapphire"
+}

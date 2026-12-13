@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "fill": {
+    "r": 0.1450980392156863,
+    "g": 0.054901960784313725,
+    "b": 0.09803921568627451,
+    "a": 1
+  },
+  "border": {
+    "r": 0.6392156862745098,
+    "g": 0.3254901960784314,
+    "b": 0.4470588235294118,
+    "a": 1
+  },
+  "highlightColor": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1
+  },
+  "highlight": 0,
+  "shadow": 0,
+  "contrast": 1,
+  "brightness": 1,
+  "saturation": 1,
+  "borderBrightness": 1,
+  "borderStrength": 1,
+  "adaptive": true,
+  "borderEnabled": true,
+  "bevelLighting": false,
+  "fillGradient": {
+    "mode": 1,
+    "bottom": {
+      "r": 0.23529411764705882,
+      "g": 0.0784313725490196,
+      "b": 0.1568627450980392,
+      "a": 1
+    },
+    "angle": 90,
+    "metallicStrength": 0.65
+  },
+  "borderGradient": {
+    "mode": 0,
+    "bottom": {
+      "r": 0.6392156862745098,
+      "g": 0.3254901960784314,
+      "b": 0.4470588235294118,
+      "a": 1
+    },
+    "angle": 90,
+    "metallicStrength": 0.65
+  },
+  "shine": {
+    "enabled": false
+  },
+  "palette": "Ruby"
+}
