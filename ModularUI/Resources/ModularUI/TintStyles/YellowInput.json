@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "fill": {
+    "r": 0.1960784314,
+    "g": 0.137254902,
+    "b": 0.0470588235,
+    "a": 1
+  },
+  "border": {
+    "r": 0.7411764706,
+    "g": 0.5843137255,
+    "b": 0.2078431373,
+    "a": 1
+  },
+  "highlightColor": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1
+  },
+  "highlight": 0,
+  "shadow": 0,
+  "contrast": 1,
+  "brightness": 1,
+  "saturation": 1,
+  "borderBrightness": 1,
+  "borderStrength": 1,
+  "adaptive": true,
+  "borderEnabled": true,
+  "bevelLighting": false,
+  "fillGradient": {
+    "mode": 1,
+    "bottom": {
+      "r": 0.2862745098,
+      "g": 0.2,
+      "b": 0.0588235294,
+      "a": 1
+    },
+    "angle": 90,
+    "metallicStrength": 0.65
+  },
+  "borderGradient": {
+    "mode": 0,
+    "bottom": {
+      "r": 0.7411764706,
+      "g": 0.5843137255,
+      "b": 0.2078431373,
+      "a": 1
+    },
+    "angle": 90,
+    "metallicStrength": 0.65
+  },
+  "shine": {
+    "enabled": false
+  },
+  "palette": "Yellow"
+}

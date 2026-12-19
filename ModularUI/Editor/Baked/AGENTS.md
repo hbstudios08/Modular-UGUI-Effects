@@ -1,0 +1,7 @@
+# Baked inspector
+
+Use Inspectors/FillInspector.cs for fill/gradient, BorderInspector.cs for border, BevelInspector.cs for lighting, ShineInspector.cs for shine, PaletteInspector.cs for palette/role selection, StyleInspector.cs for original/universal finish and outline selection. UIBakedSpriteInspector.cs only owns shared layout/lifecycle/property helpers. Corresponding runtime scripts are in Runtime/Baked. Shape assignment is in Editor/Atlas/BakedAtlasPicker.cs. Read their local guides only if needed.
+
+- In Baked/Hybrid Fill & Gradient, expose separate 0–1 Fill Alpha and Gradient Alpha sliders bound to the existing color alpha channels. Gradient Alpha is available for non-solid modes, and both sliders support mixed selections without overwriting other color channels. Persist edits with Undo and prefab overrides. The generator's baked tint preview uses the same gradient opacity and saves it through the existing style JSON; palette previews respect fill opacity. Existing opaque tint presets have alpha 1 at both ends, preserving their appearance; the Liquid Glass presets intentionally use fractional alpha at both ends.
+
+- Group border controls in a single Border foldout; enable state controls rendering, not access to settings. Default border preset restores the applied style's baseline; independent overrides must not reset fill, lighting or shine. Preserve hidden settings when disabled.

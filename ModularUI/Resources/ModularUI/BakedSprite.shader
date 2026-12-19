@@ -56,6 +56,8 @@ Shader "ModularUI/BakedSprite"
                 half gray=dot(fill,half3(.2126,.7152,.0722));
                 fill=saturate(lerp(gray.xxx,fill,max(0,abs(i.lighting.w)-1))*i.controls.w);
                 float packedBorder=floor(i.grad.w+.5);
+                bool outlineOnly=packedBorder<0;
+                if(outlineOnly)packedBorder=-packedBorder-1;
                 half borderWeight=floor(packedBorder/1024)/255;
                 half borderBrightness=fmod(packedBorder,1024)/511.5;
                 half3 border=lerp(fill,saturate(i.grad.rgb*borderBrightness),borderWeight);
@@ -70,6 +72,13 @@ Shader "ModularUI/BakedSprite"
                     half shade=pow(saturate(total),max(.25,i.controls.z));
                     shade=lerp(1,shade,saturate(i.controls.y));
                     rgb*=shade/total;
+                }
+                // Keep only the pre-existing baked border role, with smooth coverage.
+                // No UV offset samples, new textures or per-style materials.
+                if(outlineOnly)
+                {
+                    c.a*=saturate(c.g/max(.0001,total))*borderWeight;
+                    rgb=saturate(i.grad.rgb*borderBrightness);
                 }
                 float packed=floor(i.uv.w+.5);
                 float power=fmod(packed,32)/31;
