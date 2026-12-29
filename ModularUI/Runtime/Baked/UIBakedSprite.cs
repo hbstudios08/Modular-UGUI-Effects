@@ -25,6 +25,53 @@ namespace ModularUIEffects
         public BakedShine shine=new BakedShine();
         /// <summary>Render only the existing baked green-channel border. The source sprite is unchanged.</summary>
         public bool OutlineOnly => outlineOnly;
+        // Set only by an explicit editor action after verifying the actual stock mask.
+        // The ownership flag is set only if we changed fillCenter from true to false.
+        [SerializeField, HideInInspector] Sprite optimizedOutlineSource;
+        [SerializeField, HideInInspector] bool optimizedOutlineCenter;
+        public bool CanOptimizeOutlineCenter(Sprite verifiedSource)
+        {
+            var image=graphic as Image;
+            if(!outlineOnly||!image||!verifiedSource||image.sprite!=verifiedSource||
+                image.overrideSprite!=verifiedSource||image.type!=Image.Type.Sliced||
+                verifiedSource.border.x<=0||verifiedSource.border.y<=0||verifiedSource.border.z<=0||verifiedSource.border.w<=0||
+                GetComponent<Mask>()||GetComponent<ModularUIRangeControl>())return false;
+            var owner=GetComponent<ModularUIImage>();
+            if(owner)
+            {
+                if(!owner.enabled||!owner.Initialized||owner.Baked!=this||
+                    owner.ResolveMode()==ModularImageMode.LiveEffects||owner.bakedSprite!=verifiedSource)return false;
+            }
+            else if(!enabled)return false;
+            foreach(var selectable in GetComponentsInParent<Selectable>(true))
+                if(selectable.targetGraphic==image&&selectable.transition==Selectable.Transition.SpriteSwap)return false;
+            foreach(var component in GetComponents<MonoBehaviour>())
+                if(component&&component!=this&&component.enabled&&component is IMeshModifier)return false;
+            return true;
+        }
+        /// <summary>Call only after the editor verifies the source center has no visible border pixels.</summary>
+        public bool OptimizeVerifiedOutlineCenter(Sprite verifiedSource)
+        {
+            if(!CanOptimizeOutlineCenter(verifiedSource))return false;
+            var image=(Image)graphic;
+            if(!image.fillCenter)return false; // Never claim ownership of an existing manual setting.
+            optimizedOutlineSource=verifiedSource;
+            optimizedOutlineCenter=true;
+            image.fillCenter=false;
+            return true;
+        }
+        public void RestoreOptimizedOutlineCenter()
+        {
+            if(!optimizedOutlineCenter)return;
+            optimizedOutlineCenter=false;
+            optimizedOutlineSource=null;
+            if(graphic is Image image)image.fillCenter=true;
+        }
+        public void RestoreOutlineCenterIfIncompatible()
+        {
+            if(optimizedOutlineCenter&&!CanOptimizeOutlineCenter(optimizedOutlineSource))
+                RestoreOptimizedOutlineCenter();
+        }
         [SerializeField, HideInInspector] BakedAppearanceStyle appearanceStyle;
         public BakedAppearanceStyle AppearanceStyle => appearanceStyle;
         // Per-instance recovery data, deliberately not part of shared style JSON.
@@ -69,14 +116,17 @@ namespace ModularUIEffects
         }
         public void ImportPaletteStyleJson(string json,string presetName=null)
         {
-            var style=appearanceStyle;bool outline=outlineOnly;
+            var style=appearanceStyle;bool outline=outlineOnly;var optimized=optimizedOutlineSource;
             ImportStyleJson(json,presetName);
             RestoreAppearance(style,outline);
+            if(optimized&&outline)OptimizeVerifiedOutlineCenter(optimized);
         }
         public void RestoreAppearance(BakedAppearanceStyle style,bool outline)
         {
+            var optimized=optimizedOutlineSource;
             if(style!=BakedAppearanceStyle.Custom)ApplyAppearanceStyle(style);
             if(outline)SetOutlineStyle(true);
+            if(optimized&&outline)OptimizeVerifiedOutlineCenter(optimized);
         }
         /// <summary>Leave universal/outline mode while preserving all current tint and lighting values.</summary>
         public void UseClassicAppearance()
@@ -87,12 +137,14 @@ namespace ModularUIEffects
                 appliedStyleSnapshot=null; // the previous universal snapshot is not a classic named preset
             }
             outlineOnly=false;
+            RestoreOptimizedOutlineCenter();
             ForgetClassicAppearanceBackup();
             Refresh();
         }
         public void SetOutlineStyle(bool value)
         {
             outlineOnly=value;
+            if(!value)RestoreOptimizedOutlineCenter();
             // An explicit Outline selection must be visible even after a flat palette.
             if(value){borderEnabled=true;if(borderStrength<=0)borderStrength=1;}
             Refresh();
@@ -121,7 +173,7 @@ namespace ModularUIEffects
             if(value==BakedPalette.Custom){if(style!=BakedAppearanceStyle.Custom)appliedStyleSnapshot=ExportStyleJson();return;}
             BakedGradient.ApplyPalette(value,fillGradient,borderGradient,out Color fill,out Color edge);
             FillColor=fill;BorderColor=edge;
-            if(value==BakedPalette.MetallicBlack || value==BakedPalette.LiquidGlass)highlightColor=Color.white;
+            if(value==BakedPalette.MetallicBlack || value==BakedPalette.LiquidGlass || value==BakedPalette.FrostedGlass)highlightColor=Color.white;
             defaultBorderSnapshot=BakedBorderData.PaletteDefault(value);hasDefaultBorderSnapshot=true;
             ApplyBorderPreset(BakedBorderPreset.Default);
             RestoreAppearance(style,outline);
@@ -195,7 +247,9 @@ namespace ModularUIEffects
             generatedPalette=data.generatedPalette;stylePaletteAssigned=true;palette=appliedPalette=ModularPresetLibrary.StylePalette(json,presetName);FillColor=data.fill;borderColor=data.border;highlightColor=data.highlightColor;
             highlightStrength=Mathf.Clamp01(data.highlight);shadowStrength=Mathf.Clamp01(data.shadow);lightingContrast=Mathf.Clamp(data.contrast,.25f,2);fillBrightness=Mathf.Clamp(data.brightness,0,2);fillSaturation=Mathf.Clamp(data.saturation,0,2);borderBrightness=Mathf.Clamp(data.borderBrightness,0,2);borderStrength=Mathf.Clamp01(data.borderStrength);adaptiveHighlights=data.adaptive;borderEnabled=data.borderEnabled;bevelLightingEnabled=data.bevelLighting;outlineOnly=data.outlineOnly;appearanceStyle=System.Enum.IsDefined(typeof(BakedAppearanceStyle),data.appearanceStyle)?data.appearanceStyle:BakedAppearanceStyle.Custom;
             defaultBorderSnapshot=BakedBorderData.FromStyle(data);hasDefaultBorderSnapshot=true;
-            fillGradient=data.fillGradient;borderGradient=data.borderGradient;shine=data.shine;shine.SyncPreset();Refresh();
+            fillGradient=data.fillGradient;borderGradient=data.borderGradient;shine=data.shine;shine.SyncPreset();
+            if(!outlineOnly)RestoreOptimizedOutlineCenter();
+            Refresh();
             appliedStyleName=presetName;appliedStyleSnapshot=string.IsNullOrEmpty(presetName)&&appearanceStyle==BakedAppearanceStyle.Custom?null:ExportStyleJson();
         }
 #if UNITY_EDITOR
@@ -288,6 +342,7 @@ namespace ModularUIEffects
         protected override void OnEnable()
         {
             base.OnEnable();
+            RestoreOutlineCenterIfIncompatible();
             var fx=GetComponent<UISpriteEffects>();
             if(fx!=null&&fx.enabled){Debug.LogWarning("Disable Modular Sprite Effects before enabling Baked Sprite.",this);enabled=false;return;}
             if(sharedMaterial==null)
@@ -303,6 +358,7 @@ namespace ModularUIEffects
         }
         protected override void OnDisable()
         {
+            if(gameObject.activeInHierarchy&&!enabled)RestoreOptimizedOutlineCenter();
             ClearHybrid();
             if(registered)
             {

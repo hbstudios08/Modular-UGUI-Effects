@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "fill": {
+    "r": 0.9490196078431372,
+    "g": 0.9607843137254902,
+    "b": 0.9686274509803922,
+    "a": 0.8666666666666667
+  },
+  "border": {
+    "r": 0.9607843137254902,
+    "g": 0.9725490196078431,
+    "b": 0.9803921568627451,
+    "a": 1.0
+  },
+  "highlightColor": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+  },
+  "highlight": 0.0,
+  "shadow": 0.0,
+  "contrast": 1.0,
+  "brightness": 1,
+  "saturation": 1,
+  "borderBrightness": 1.0,
+  "borderStrength": 1,
+  "adaptive": false,
+  "borderEnabled": true,
+  "bevelLighting": false,
+  "fillGradient": {
+    "mode": 1,
+    "bottom": {
+      "r": 0.7843137254901961,
+      "g": 0.8235294117647058,
+      "b": 0.8509803921568627,
+      "a": 0.8980392156862745
+    },
+    "angle": 90,
+    "metallicStrength": 0.65
+  },
+  "borderGradient": {
+    "mode": 1,
+    "bottom": {
+      "r": 0.6980392156862745,
+      "g": 0.7450980392156863,
+      "b": 0.7803921568627451,
+      "a": 1.0
+    },
+    "angle": 90,
+    "metallicStrength": 0.65
+  },
+  "shine": {
+    "enabled": false
+  },
+  "palette": "FrostedGlass"
+}

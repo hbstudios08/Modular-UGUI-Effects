@@ -64,6 +64,8 @@ namespace ModularUIEffects
             {
                 if (GUILayout.Button("Safe Migration"))
                     EditorApplication.delayCall += ModularUISafeMigration.Run;
+                if (GUILayout.Button(new GUIContent("Optimize Sliced Outlines (Open Scene/Prefab)", "Only the active scene or current Prefab Mode contents. No project-wide loading.")))
+                    EditorApplication.delayCall += ModularUIOutlineMigration.Run;
             }
             EditorGUILayout.Space(10);
             EditorGUILayout.LabelField("Developer Guide", EditorStyles.boldLabel);

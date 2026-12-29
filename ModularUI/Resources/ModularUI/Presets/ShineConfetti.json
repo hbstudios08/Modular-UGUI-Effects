@@ -1,0 +1,13 @@
+{
+    "version": 1,
+    "modules": [
+        {
+            "id": "particles",
+            "json": "{\"enabled\":true,\"settings\":{\"id\":\"confetti\",\"loop\":false,\"unscaledTime\":true,\"rainbow\":true,\"duration\":1.0,\"emission\":0.0,\"maxParticles\":350,\"burst\":100,\"lifetimeMin\":3.0,\"lifetimeMax\":6.0,\"sizeMin\":5.0,\"sizeMax\":13.0,\"velocityMin\":{\"x\":-400.0,\"y\":-50.0},\"velocityMax\":{\"x\":400.0,\"y\":400.0},\"acceleration\":{\"x\":0.0,\"y\":-343.3500061035156},\"emitterOffset\":{\"x\":0.0,\"y\":0.0},\"noise\":30.0,\"noiseFrequency\":0.4000000059604645,\"rotationMin\":-250.0,\"rotationMax\":250.0,\"opacity\":0.8999999761581421,\"fadeIn\":0.019999999552965164,\"fadeOut\":0.8500000238418579,\"endSize\":1.0,\"color\":{\"r\":1.0,\"g\":1.0,\"b\":1.0,\"a\":1.0},\"shape\":\"box\",\"texture\":\"square\",\"textureResource\":\"\",\"width\":20.0,\"height\":20.0,\"radius\":10.0,\"pathSpeed\":400.0,\"borderOffset\":0.0,\"cornerRadius\":0.0,\"headSize\":42.0,\"startPosition\":0.0,\"clockwise\":true}}"
+        },
+        {
+            "id": "shine",
+            "json": "{\"enabled\":true,\"color\":{\"r\":1.0,\"g\":0.9599999785423279,\"b\":0.75,\"a\":1.0},\"intensity\":0.6000000238418579,\"width\":0.30000001192092896,\"angle\":20.0,\"animate\":true,\"cyclesPerSecond\":0.30000001192092896,\"phase\":0.5}"
+        }
+    ]
+}

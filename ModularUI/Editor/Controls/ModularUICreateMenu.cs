@@ -309,7 +309,7 @@ namespace ModularUIEffects
             owner.Refresh();if(owner.ActiveMode!=ModularImageMode.Baked || !string.IsNullOrEmpty(owner.Status))throw new InvalidOperationException("Baked image: "+owner.Status);EditorUtility.SetDirty(owner);EditorUtility.SetDirty(owner.Baked);EditorUtility.SetDirty(image);
         }
         static Color Hex(string value){ColorUtility.TryParseHtmlString("#"+value,out var c);return c;}
-        static Color TextColor(BakedPalette p,bool button=false)=>p==BakedPalette.LiquidGlass?Hex("172B3B"):button && (p==BakedPalette.Gold || p==BakedPalette.Yellow || p==BakedPalette.Silver || p==BakedPalette.Bronze)?Hex("292017"):Hex("FFF3DA");
+        static Color TextColor(BakedPalette p,bool button=false)=>(p==BakedPalette.LiquidGlass || p==BakedPalette.FrostedGlass)?Hex("172B3B"):button && (p==BakedPalette.Gold || p==BakedPalette.Yellow || p==BakedPalette.Silver || p==BakedPalette.Bronze)?Hex("292017"):Hex("FFF3DA");
         static Color Accent(BakedPalette p){BakedGradient.ApplyPalette(p,new BakedGradient(),new BakedGradient(),out var fill,out var border);return fill;}
         static void StyleBakedText(TMP_Text value, bool metallic = false, BakedPalette palette = BakedPalette.Custom)
         {
@@ -320,7 +320,7 @@ namespace ModularUIEffects
             var color=label.color;
             var preset=label.name.IndexOf("Placeholder",StringComparison.OrdinalIgnoreCase)>=0 ? UIBakedText.TextPalette.Placeholder :
                 color.grayscale<.45f ? UIBakedText.TextPalette.DarkLabel : metallic ? UIBakedText.TextPalette.MetallicLabel : UIBakedText.TextPalette.LightLabel;
-            if(palette==BakedPalette.LiquidGlass)
+            if(palette==BakedPalette.LiquidGlass || palette==BakedPalette.FrostedGlass)
             {
                 tint.ApplyPreset(UIBakedText.TextPalette.DarkLabel);
                 label.color=label.name.IndexOf("Placeholder",StringComparison.OrdinalIgnoreCase)>=0?Hex("344B5A"):Hex("172B3B");

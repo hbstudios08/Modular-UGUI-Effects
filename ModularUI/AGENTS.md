@@ -13,7 +13,7 @@ Paths are relative to this ModularUI folder; feature guides are scoped AGENTS.md
 | Border, outline, universal appearance | Runtime/Baked/BakedBorderPreset.cs or BakedAppearanceStyle.cs; Editor/Baked/Inspectors/BorderInspector.cs or StyleInspector.cs |
 | Baked bevel/shine settings | Editor/Baked/Inspectors/BevelInspector.cs or ShineInspector.cs; Runtime/Baked/UIBakedSprite.cs or BakedShine.cs |
 | Shape, classic finish, sprite/atlas choice | Editor/Atlas/BakedAtlasPicker.cs; Editor/Baked/Inspectors/StyleInspector.cs |
-| Stock masks, dimensions, circle/ring textures | Editor/Atlas/DefaultUIAtlasCreator.cs, CanonicalShapeMasks.cs, GeneratedUIAtlas.cs |
+| Stock masks, dimensions, circle/ring textures and circle outline thickness variants | Editor/Atlas/DefaultUIAtlasCreator.cs, CanonicalShapeMasks.cs, BakedAtlasPicker.cs, Editor/Baked/Inspectors/BorderInspector.cs, GeneratedUIAtlas.cs |
 | Palette colors, text, role recipes | Runtime/Baked/BakedGradient.cs, Runtime/Text/UIBakedText.cs, Resources/ModularUI/TintStyles/<Palette><Role>.json |
 | Palette Generator, themes, bulk replacement | Editor/Palettes/, Runtime/Palettes/ |
 | Unified ModularUIImage modes/conversion | Runtime/Core/ModularUIImage.cs; Editor/Core/ModularUIImageInspector.cs |

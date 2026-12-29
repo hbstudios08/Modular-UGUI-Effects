@@ -137,7 +137,9 @@ namespace ModularUIEffects
             if(!sprite)return "None";
             if(DefaultMask(sprite))
             {
-                switch(MaskName(sprite))
+                string maskName=MaskName(sprite);
+                if(IsCircleOutlineVariant(maskName))return "Circle";
+                switch(maskName)
                 {
                     case CanonicalShapeMasks.Rectangle:case "Rectangle":case "RectangleOutline":return "Rectangle";
                     case CanonicalShapeMasks.RoundedRectangle:case "RoundedRectangle":case "SoftButton":case "RoundedBevelButton":
@@ -157,6 +159,65 @@ namespace ModularUIEffects
                 return "Custom:" + guid + ":" + localId.ToString(System.Globalization.CultureInfo.InvariantCulture);
             return "Custom:Transient:" + sprite.GetHashCode().ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
+        static bool IsCircleOutlineVariant(string name)
+        {
+            if(string.IsNullOrEmpty(name)||!name.StartsWith("CircleOutline_",StringComparison.Ordinal))return false;
+            return name.EndsWith("px",StringComparison.Ordinal);
+        }
+        static bool IsCircleOutlineSource(Sprite sprite)
+        {
+            if(!DefaultMask(sprite))return false;
+            string name=MaskName(sprite);
+            return name=="CircleButton"||name=="OutlinedCircle"||IsCircleOutlineVariant(name);
+        }
+        static int CircleOutlineWidth(Sprite sprite)
+        {
+            if(!IsCircleOutlineSource(sprite))return 0;
+            string name=MaskName(sprite);
+            if(name=="CircleButton"||name=="OutlinedCircle")return 6;
+            string number=name.Substring("CircleOutline_".Length,name.Length-"CircleOutline_".Length-2);
+            return int.TryParse(number,out int width)?width:0;
+        }
+        internal bool SupportsCircleOutlineThickness(UnityEngine.Object[] targets)
+        {
+            var selected=targets.OfType<UIBakedSprite>().ToArray();
+            return selected.Length>0&&selected.All(t=>t&&t.OutlineOnly&&t.GetComponent<Image>()&&IsCircleOutlineSource(t.GetComponent<Image>().sprite));
+        }
+        internal int CurrentCircleOutlineThickness(UnityEngine.Object[] targets,out bool mixed)
+        {
+            var widths=targets.OfType<UIBakedSprite>().Select(t=>CircleOutlineWidth(t.GetComponent<Image>()?t.GetComponent<Image>().sprite:null)).Distinct().ToArray();
+            mixed=widths.Length>1;
+            return widths.Length==1?widths[0]:6;
+        }
+        internal bool CircleOutlineThicknessSpritesReady
+        {
+            get
+            {
+                foreach(int width in DefaultUIAtlasCreator.CircleOutlineThicknesses)
+                    if(!AssetDatabase.LoadAssetAtPath<Sprite>(DefaultUIAtlasCreator.CircleOutlinePath(width)))return false;
+                return AssetDatabase.LoadAssetAtPath<Sprite>(DefaultUIAtlasCreator.RootForEditor+"/Masks/CircleButton_TintMask.png")!=null;
+            }
+        }
+        internal void CreateCircleOutlineThicknessSprites()
+        {
+            DefaultUIAtlasCreator.CreateCircleOutlineVariants();
+            Invalidate();
+        }
+        internal void ApplyCircleOutlineThickness(UnityEngine.Object[] targets,int thickness)
+        {
+            string path=thickness==6
+                ?DefaultUIAtlasCreator.RootForEditor+"/Masks/CircleButton_TintMask.png"
+                :DefaultUIAtlasCreator.CircleOutlinePath(thickness);
+            var sprite=AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if(!sprite)
+            {
+                EditorUtility.DisplayDialog("Circle outline sprites missing","Create Default UI Atlases first to generate the pre-baked circle outline thickness sprites.","OK");
+                return;
+            }
+            var images=targets.OfType<UIBakedSprite>().Select(t=>t.GetComponent<Image>()).Where(i=>i).ToArray();
+            if(images.Length>0)Assign(images,sprite);
+            Invalidate();
+        }
         static string ShapeLabel(Sprite sprite)
         {
             string geometry=Geometry(sprite);
@@ -164,7 +225,9 @@ namespace ModularUIEffects
         }
         static int Preference(Sprite sprite)
         {
-            switch(MaskName(sprite))
+            string name=MaskName(sprite);
+            if(IsCircleOutlineVariant(name))return 3;
+            switch(name)
             {
                 case CanonicalShapeMasks.Rectangle:case CanonicalShapeMasks.RoundedRectangle:case CanonicalShapeMasks.Pill:return 0;
                 case "CircleButton":case "CircleRing":case "ArcRing":case "SoftButton":case "PillButton":case "Rectangle":return 1;
@@ -194,7 +257,9 @@ namespace ModularUIEffects
             // Custom masks are not inspected or regenerated. Their author controls
             // which RGB roles exist, so generic styles remain available for them.
             if(!DefaultMask(sprite)||Geometry(sprite).StartsWith("Custom:",StringComparison.Ordinal))return true;
-            switch(MaskName(sprite))
+            string name=MaskName(sprite);
+            if(IsCircleOutlineVariant(name))return true;
+            switch(name)
             {
                 case CanonicalShapeMasks.Rectangle:case CanonicalShapeMasks.RoundedRectangle:case CanonicalShapeMasks.Pill:
                 case "SoftButton":case "RoundedBevelButton":case "PillButton":case "CircleButton":
@@ -360,6 +425,8 @@ namespace ModularUIEffects
             {
                 if (!image) continue;
                 var owner=image.GetComponent<ModularUIImage>();
+                var tint=image.GetComponent<UIBakedSprite>();
+                if(tint)Undo.RecordObject(tint,"Apply Atlas Shape");
                 if(owner && owner.Initialized)ModularUIImageInspector.Record(owner,"Apply Atlas Shape");
                 bool previousCircular=ModularUIRangeControl.IsRadialShape(image.sprite);
                 image.overrideSprite = null;
@@ -376,12 +443,17 @@ namespace ModularUIEffects
                     image.type = sprite.border.sqrMagnitude > 0 ? Image.Type.Sliced : Image.Type.Simple;
                 if(previousCircular || ModularUIRangeControl.IsRadialShape(sprite))image.preserveAspect=ModularUIRangeControl.IsRadialShape(sprite);
                 image.SetAllDirty();
-                var tint = image.GetComponent<UIBakedSprite>();
-                if (tint) tint.Refresh();
+                if(tint){tint.RestoreOutlineCenterIfIncompatible();tint.Refresh();}
                 if(owner && owner.Initialized && owner.ResolveMode()!=ModularImageMode.LiveEffects)
                 {
                     owner.CaptureCurrentSource();owner.Refresh();
                     ModularUIImageInspector.Persist(owner);
+                }
+                if(tint)
+                {
+                    SlicedOutlineOptimizer.TryOptimize(tint);
+                    EditorUtility.SetDirty(tint);
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(tint);
                 }
                 EditorUtility.SetDirty(image);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(image);

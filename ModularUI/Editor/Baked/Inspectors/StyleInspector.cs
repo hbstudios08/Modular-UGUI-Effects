@@ -155,9 +155,12 @@ namespace ModularUIEffects
                 {
                     if(!obj)continue;
                     var sprite=(UIBakedSprite)obj;
+                    var image=sprite.GetComponent<UnityEngine.UI.Image>();
+                    if(!image)continue;
+                    Undo.RecordObject(image,value?"Apply Outline Style":"Restore Filled Style");
                     sprite.SetOutlineStyle(value);
-                    EditorUtility.SetDirty(sprite);
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(sprite);
+                    if(value)SlicedOutlineOptimizer.TryOptimize(sprite);
+                    Persist(sprite,image);
                 }
             }
             finally{Undo.CollapseUndoOperations(group);serializedObject.Update();Repaint();}

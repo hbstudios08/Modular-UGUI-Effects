@@ -10,7 +10,7 @@ namespace ModularUIEffects
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "ModularUIEffects", sourceAssembly: null, sourceClassName: "UITintableText")]
     public sealed class UIBakedText : MonoBehaviour
     {
-        public enum TextPalette { Custom, Gold, Yellow, Silver, Bronze, Platinum, Amethyst, Emerald, Ruby, Sapphire, [InspectorName("Deep Purple")] RoyalPurple, [InspectorName("Bright Gold")] CoinGold, [InspectorName("Radiant Gold")] VictoryGold, [InspectorName("Muted Gray")] DisabledGray, LightLabel, DarkLabel, Placeholder, MetallicLabel, [InspectorName("Metallic Black")] MetallicBlack, [InspectorName("Liquid Glass")] LiquidGlass }
+        public enum TextPalette { Custom, Gold, Yellow, Silver, Bronze, Platinum, Amethyst, Emerald, Ruby, Sapphire, [InspectorName("Deep Purple")] RoyalPurple, [InspectorName("Bright Gold")] CoinGold, [InspectorName("Radiant Gold")] VictoryGold, [InspectorName("Muted Gray")] DisabledGray, LightLabel, DarkLabel, Placeholder, MetallicLabel, [InspectorName("Metallic Black")] MetallicBlack, [InspectorName("Liquid Glass")] LiquidGlass, [InspectorName("Frosted Glass")] FrostedGlass }
         public TextPalette palette = TextPalette.Custom;
         [SerializeField, HideInInspector] TextPalette appliedPalette = TextPalette.Custom;
         public Color outlineColor = new Color(.3f,.15f,.04f,1);
@@ -54,6 +54,7 @@ namespace ModularUIEffects
                 case TextPalette.DisabledGray: SetPalette("999999","454545",0.065f,0.000f,0.000f,0.480f,0.105f,0.150f,0.400f); break;
                 case TextPalette.MetallicBlack: SetPalette("343D49","080A10",.055f,.72f,.40f,.48f,.095f,.25f,.65f); break;
                 case TextPalette.LiquidGlass: SetPalette("D9F5FF","4C7891",.035f,.30f,.22f,.55f,.16f,.16f,.45f); break;
+                case TextPalette.FrostedGlass: SetPalette("253540","253540",0,0,0,.48f,.06f,0,0); break;
             }
             Refresh();
         }

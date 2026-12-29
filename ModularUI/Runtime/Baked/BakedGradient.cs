@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ModularUIEffects
 {
     public enum BakedGradientMode { Solid, Vertical, Horizontal, Angled, Metallic }
-    public enum BakedPalette { Custom, Amethyst, Ruby, Emerald, Sapphire, Gold, Yellow, Silver, Bronze, MetallicBlack, LiquidGlass }
+    public enum BakedPalette { Custom, Amethyst, Ruby, Emerald, Sapphire, Gold, Yellow, Silver, Bronze, MetallicBlack, LiquidGlass, FrostedGlass }
 
     [Serializable]
     public sealed class BakedGradient
@@ -65,6 +65,7 @@ namespace ModularUIEffects
                 case BakedPalette.Bronze:a="E5AB79";b="794326";c="F3C191";d="74401F";break;
                 case BakedPalette.MetallicBlack:a="4D5664";b="080A10";c="A6B2C2";d="29313E";break;
                 case BakedPalette.LiquidGlass:a="D9F5FFCC";b="91C2DEC9";c="F5FDFF";d="8CB6CE";break;
+                case BakedPalette.FrostedGlass:a="EDF2F5E6";b="B8C5CEDF";c="F5F8FA";d="A6B4BE";break;
             }
             top=Hex(a);edge=Hex(c);fill.bottom=Hex(b);border.bottom=Hex(d);
             fill.mode=BakedGradientMode.Vertical;fill.angle=90;fill.metallicStrength=.65f;border.mode=BakedGradientMode.Metallic; border.angle=90;border.metallicStrength=.65f;
@@ -74,7 +75,7 @@ namespace ModularUIEffects
                 fill.mode=BakedGradientMode.Metallic;fill.metallicStrength=.48f;
                 border.metallicStrength=.60f;
             }
-            else if(p==BakedPalette.LiquidGlass)
+            else if(p==BakedPalette.LiquidGlass || p==BakedPalette.FrostedGlass)
             {
                 // A translucent optical finish, using the existing vertex alpha path.
                 // Bottom alpha is a multiplier of top alpha, not independent opacity.

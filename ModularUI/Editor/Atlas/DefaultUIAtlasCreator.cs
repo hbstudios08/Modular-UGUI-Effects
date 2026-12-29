@@ -10,8 +10,11 @@ namespace ModularUISprites
     internal static class DefaultUIAtlasCreator
     {
         const string Root="Assets/ModularUIAtlases/DefaultSprites";
+        internal const string RootForEditor=Root;
         internal const int CircularSize=256;
         const int CircularSamples=4;
+        internal static readonly int[] CircleOutlineThicknesses={2,4,8,12};
+        internal static string CircleOutlinePath(int thickness)=>Root+"/Masks/CircleOutline_"+thickness+"px_TintMask.png";
         sealed class Item
         {
             public SpriteRecipe recipe;
@@ -152,9 +155,127 @@ namespace ModularUISprites
             if(!existing||existing.textureType!=TextureImporterType.Sprite||existing.sRGBTexture||existing.alphaIsTransparency||existing.textureCompression!=TextureImporterCompression.Uncompressed)throw new InvalidOperationException("Incompatible existing mask: "+path);
             return path;
         }
+        static Vector3 CircleOutlineWeights(Vector2 p,float radius,int thicknessPixels,int size)
+        {
+            const float outer=.47f;
+            float depth=Mathf.Max(0,outer-radius);
+            float outline=thicknessPixels/(float)size;
+            float antialias=.5f/size;
+            float rim=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(outline-antialias,outline+antialias,depth));
+            float bevelWidth=4f/64f;
+            float t=Mathf.Clamp01((depth-outline)/bevelWidth);
+            float relief=1-Mathf.SmoothStep(0,1,t);
+            float facing=Vector2.Dot(p/Mathf.Max(.001f,radius),new Vector2(-.7071068f,.7071068f));
+            float highlight=(1-rim)*relief*Mathf.Max(0,facing)*.45f;
+            float shadow=1-relief*Mathf.Max(0,-facing)*.35f;
+            return new Vector3(Mathf.Max(0,1-rim-highlight)*shadow,rim,highlight);
+        }
+        static Color32[] CircleOutlinePixels(int size,int thicknessPixels)
+        {
+            var pixels=new Color32[size*size];
+            const float outer=.47f;
+            const int samples=CircularSamples;
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                int covered=0;Vector3 rgb=Vector3.zero;
+                for(int j=0;j<samples;j++)for(int i=0;i<samples;i++)
+                {
+                    var p=new Vector2((x+(i+.5f)/samples)/size-.5f,(y+(j+.5f)/samples)/size-.5f);
+                    float radius=p.magnitude;
+                    if(radius>outer)continue;
+                    covered++;rgb+=CircleOutlineWeights(p,radius,thicknessPixels,size);
+                }
+                if(covered>0)rgb/=covered;
+                else
+                {
+                    // Extend the nearest edge's RGB roles through transparent pixels
+                    // so bilinear sampling does not create dark fringes.
+                    var p=new Vector2((x+.5f)/size-.5f,(y+.5f)/size-.5f);
+                    float radius=Mathf.Clamp(p.magnitude,0,outer);
+                    rgb=CircleOutlineWeights(p*(radius/Mathf.Max(.001f,p.magnitude)),radius,thicknessPixels,size);
+                }
+                pixels[y*size+x]=new Color(Mathf.Clamp01(rgb.x),Mathf.Clamp01(rgb.y),Mathf.Clamp01(rgb.z),covered/(float)(samples*samples));
+            }
+            return pixels;
+        }
+        static string EnsureCircleOutlineMask(int thicknessPixels,out bool created)
+        {
+            string path=CircleOutlinePath(thicknessPixels);
+            created=!File.Exists(path);
+            if(created)
+            {
+                Directory.CreateDirectory(Root+"/Masks");
+                var texture=new Texture2D(CircularSize,CircularSize,TextureFormat.RGBA32,false,true);
+                try
+                {
+                    texture.SetPixels32(CircleOutlinePixels(CircularSize,thicknessPixels));
+                    texture.Apply();
+                    File.WriteAllBytes(path,texture.EncodeToPNG());
+                }
+                finally{UnityEngine.Object.DestroyImmediate(texture);}
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var importer=AssetImporter.GetAtPath(path) as TextureImporter;
+                if(!importer)throw new InvalidOperationException("Cannot import circle outline mask: "+path);
+                importer.textureType=TextureImporterType.Sprite;
+                importer.spriteImportMode=SpriteImportMode.Single;
+                importer.sRGBTexture=false;
+                importer.alphaIsTransparency=false;
+                importer.alphaSource=TextureImporterAlphaSource.FromInput;
+                importer.mipmapEnabled=false;
+                importer.isReadable=false;
+                importer.textureCompression=TextureImporterCompression.Uncompressed;
+                importer.wrapMode=TextureWrapMode.Clamp;
+                importer.filterMode=FilterMode.Bilinear;
+                importer.npotScale=TextureImporterNPOTScale.None;
+                importer.maxTextureSize=CircularSize;
+                importer.spritePixelsPerUnit=400;
+                var settings=new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteMeshType=SpriteMeshType.FullRect;
+                importer.SetTextureSettings(settings);
+                importer.spriteBorder=Vector4.zero;
+                importer.SaveAndReimport();
+            }
+            var existing=AssetImporter.GetAtPath(path) as TextureImporter;
+            if(!existing||existing.textureType!=TextureImporterType.Sprite||existing.sRGBTexture||existing.alphaIsTransparency||
+               existing.textureCompression!=TextureImporterCompression.Uncompressed)
+                throw new InvalidOperationException("Incompatible existing circle outline mask; retained without changes: "+path);
+            return path;
+        }
         static float SegmentDistance(Vector2 p,Vector2 a,Vector2 b)
         {
             var d=b-a;return Vector2.Distance(p,a+d*Mathf.Clamp01(Vector2.Dot(p-a,d)/d.sqrMagnitude));
+        }
+        internal static void CreateCircleOutlineVariants()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+            var paths=new List<string>();var errors=new List<string>();int created=0;
+            try
+            {
+                bool existed=File.Exists(Root+"/Masks/CircleButton_TintMask.png");
+                paths.Add(FlatMask("CircleButton"));
+                if(!existed)created++;
+            }
+            catch(Exception e){errors.Add("CircleButton 6 px: "+e.Message);Debug.LogException(e);}
+            foreach(int thickness in CircleOutlineThicknesses)
+            {
+                try
+                {
+                    var path=EnsureCircleOutlineMask(thickness,out bool generated);
+                    paths.Add(path);
+                    if(generated)created++;
+                }
+                catch(Exception e){errors.Add(thickness+" px: "+e.Message);Debug.LogException(e);}
+            }
+            try
+            {
+                if(paths.Count>0)GeneratedUIAtlas.AddBatch(true,paths);
+                AssetDatabase.SaveAssets();
+            }
+            catch(Exception e){errors.Add("Baked mask atlas: "+e.Message);Debug.LogException(e);}
+            string summary="Created "+created+" new circle outline sprites; "+(paths.Count-created)+" already existed. Errors: "+errors.Count+".";
+            if(errors.Count>0)Debug.LogWarning(summary+"\n"+string.Join("\n",errors));
+            EditorUtility.DisplayDialog("Circle Outline Sprites",summary+(errors.Count>0?"\nSee Console for details.":""),"OK");
         }
         internal static void Create() => CreateInternal(false);
         internal static void CreateForMigration(string backupPath,bool optimizeCircles) => CreateInternal(optimizeCircles,backupPath);
@@ -207,6 +328,11 @@ namespace ModularUISprites
                     try{var path=CanonicalShapeMasks.Ensure(name,out bool generated);masks.Add(path);if(generated)created++;else retained++;}
                     catch(Exception e){errors.Add(name+": "+e.Message);Debug.LogException(e);}
                 }
+                if(!cancelled)foreach(int thickness in CircleOutlineThicknesses)
+                {
+                    try{var path=EnsureCircleOutlineMask(thickness,out bool generated);masks.Add(path);if(generated)created++;else retained++;}
+                    catch(Exception e){errors.Add("Circle outline "+thickness+"px: "+e.Message);Debug.LogException(e);}
+                }
                 if(normal.Count>0)GeneratedUIAtlas.AddBatch(false,normal);
                 if(masks.Count>0)GeneratedUIAtlas.AddBatch(true,masks);
                 if(migrationBackup==null)AssetDatabase.SaveAssets();
@@ -221,6 +347,7 @@ namespace ModularUISprites
                 var circularPaths=new List<string>();
                 foreach(var item in Catalog())if(item.recipe.shape=="Ellipse")circularPaths.Add(item.Path);
                 foreach(var name in new[]{"CircleRing","ArcRing"})circularPaths.Add(Root+"/Masks/"+name+"_TintMask.png");
+                foreach(int thickness in CircleOutlineThicknesses)circularPaths.Add(CircleOutlinePath(thickness));
                 int verified=0;
                 foreach(var path in circularPaths)
                 {

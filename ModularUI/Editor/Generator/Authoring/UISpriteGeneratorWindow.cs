@@ -311,7 +311,7 @@ namespace ModularUISprites
                             if(selected!=BakedPalette.Custom)
                             {
                                 BakedGradient.ApplyPalette(selected,maskFillGradient,maskBorderGradient,out maskFill,out maskBorder);
-                                if(selected==BakedPalette.MetallicBlack || selected==BakedPalette.LiquidGlass)maskHighlightColor=Color.white;
+                                if(selected==BakedPalette.MetallicBlack || selected==BakedPalette.LiquidGlass || selected==BakedPalette.FrostedGlass)maskHighlightColor=Color.white;
                                 ApplyMaskBorder(BakedBorderPreset.Default);
                                 if(style!=BakedAppearanceStyle.Custom)ApplyMaskAppearance(style);
                                 if(outline)SetMaskOutline(true);

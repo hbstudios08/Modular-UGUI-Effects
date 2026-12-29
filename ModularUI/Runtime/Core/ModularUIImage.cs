@@ -145,6 +145,7 @@ namespace ModularUIEffects
             Status = null;
             if (live)
             {
+                tintBackend.RestoreOptimizedOutlineCenter();
                 tintBackend.ClearHybrid(); tintBackend.enabled = false;
             }
             else liveBackend.enabled = false;
@@ -155,6 +156,7 @@ namespace ModularUIEffects
                 if (image.type == Image.Type.Simple || image.type == Image.Type.Sliced)
                     image.type = source && source.border.sqrMagnitude > 0 ? Image.Type.Sliced : Image.Type.Simple;
                 if(!live && (circularBefore || ModularUIRangeControl.IsRadialShape(source)))image.preserveAspect=ModularUIRangeControl.IsRadialShape(source);
+                if(!live)tintBackend.RestoreOutlineCenterIfIncompatible();
             }
             if(!live && TryGetComponent<ModularUIRangeControl>(out var range))range.SynchronizeBakedShape(source);
             if (!gameObject.activeInHierarchy) { tintBackend.enabled=false; liveBackend.enabled=false; ActiveMode=next; return; }

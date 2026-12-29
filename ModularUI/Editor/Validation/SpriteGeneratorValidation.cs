@@ -22,6 +22,17 @@ namespace ModularUISprites
                    border.a!=255||border.g<240||bevel.b==0)
                     throw new InvalidOperationException("Standard shape channel validation failed: "+size);
             }
+            // Every stock center (including the bilinear sampling margin) must be green-free.
+            foreach(var spec in new[]{(64,64,0f,new Vector4(12,12,12,12)),(128,128,20f,new Vector4(24,24,24,24)),(192,96,46f,new Vector4(50,47,50,47))})
+            {
+                var pixels=CanonicalShapeMasks.Pixels(spec.Item1,spec.Item2,spec.Item3);
+                if(!SlicedOutlineOptimizer.CenterHasNoBorder(pixels,spec.Item1,spec.Item2,spec.Item4))
+                    throw new InvalidOperationException("Stock outline center cannot be omitted.");
+                int index=(spec.Item2/2)*spec.Item1+spec.Item1/2;
+                pixels[index].g=1;
+                if(SlicedOutlineOptimizer.CenterHasNoBorder(pixels,spec.Item1,spec.Item2,spec.Item4))
+                    throw new InvalidOperationException("Unsafe outline center was accepted.");
+            }
             foreach(BakedAppearanceStyle style in Enum.GetValues(typeof(BakedAppearanceStyle)))
             {
                 if(style==BakedAppearanceStyle.Custom)continue;
@@ -43,11 +54,42 @@ namespace ModularUISprites
                 test=new GameObject("Shape Style Validation",typeof(RectTransform),typeof(Image));
                 test.hideFlags=HideFlags.HideAndDontSave;test.SetActive(false);
                 var sprite=test.AddComponent<UIBakedSprite>();
-                foreach(var builtin in new[]{BakedPalette.MetallicBlack,BakedPalette.LiquidGlass})
+                var image=test.GetComponent<Image>();
+                var texture=new Texture2D(64,64);
+                Sprite mask=null;
+                try
+                {
+                    mask=Sprite.Create(texture,new Rect(0,0,64,64),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,new Vector4(12,12,12,12));
+                    image.sprite=mask;image.type=Image.Type.Sliced;image.fillCenter=true;
+                    sprite.SetOutlineStyle(true);
+                    if(!sprite.OptimizeVerifiedOutlineCenter(mask)||image.fillCenter)
+                        throw new InvalidOperationException("Verified outline center was not omitted.");
+                    sprite.SetOutlineStyle(false);
+                    if(!image.fillCenter)throw new InvalidOperationException("Filled style did not restore center.");
+                    image.fillCenter=false;sprite.SetOutlineStyle(true);
+                    if(sprite.OptimizeVerifiedOutlineCenter(mask))throw new InvalidOperationException("Manual fillCenter setting was claimed.");
+                    sprite.SetOutlineStyle(false);
+                    if(image.fillCenter)throw new InvalidOperationException("Manual fillCenter setting changed.");
+                    image.fillCenter=true;sprite.SetOutlineStyle(true);
+                    var stencil=test.AddComponent<Mask>();
+                    if(sprite.OptimizeVerifiedOutlineCenter(mask))throw new InvalidOperationException("Stencil mask was optimized.");
+                    UnityEngine.Object.DestroyImmediate(stencil);
+                    if(!sprite.OptimizeVerifiedOutlineCenter(mask))throw new InvalidOperationException("Verified outline center was not omitted.");
+                    image.type=Image.Type.Simple;sprite.RestoreOutlineCenterIfIncompatible();
+                    if(!image.fillCenter)throw new InvalidOperationException("Source geometry switch did not restore center.");
+                    sprite.SetOutlineStyle(false);
+                }
+                finally
+                {
+                    image.sprite=null;
+                    if(mask)UnityEngine.Object.DestroyImmediate(mask);
+                    UnityEngine.Object.DestroyImmediate(texture);
+                }
+                foreach(var builtin in new[]{BakedPalette.MetallicBlack,BakedPalette.LiquidGlass,BakedPalette.FrostedGlass})
                 {
                     var fill=new BakedGradient();var border=new BakedGradient();
                     BakedGradient.ApplyPalette(builtin,fill,border,out var top,out var rim);
-                    bool glass=builtin==BakedPalette.LiquidGlass;
+                    bool glass=builtin==BakedPalette.LiquidGlass || builtin==BakedPalette.FrostedGlass;
                     if(glass?(top.a>=1||top.a<=0||fill.bottom.a>=1||fill.mode!=BakedGradientMode.Vertical):
                         (top.a!=1||fill.bottom.a!=1||!fill.Metallic||!border.Metallic))
                         throw new InvalidOperationException("Invalid palette defaults: "+builtin);
@@ -56,6 +98,8 @@ namespace ModularUISprites
                         string name=builtin.ToString()+role;
                         if(!ModularPresetLibrary.ApplyTintStyle(sprite,name)||sprite.SelectedPalette!=builtin||sprite.CurrentPreset!=name)
                             throw new InvalidOperationException("Missing or invalid preset: "+name);
+                        if(builtin==BakedPalette.FrostedGlass && (sprite.BevelLightingEnabled || sprite.fillGradient.mode!=BakedGradientMode.Vertical || sprite.borderGradient.mode!=BakedGradientMode.Vertical))
+                            throw new InvalidOperationException("Frosted glass must use matte vertical gradients: "+name);
                         var low=sprite.fillGradient.EvaluateFill(sprite.FillColor,Vector2.zero);
                         var high=sprite.fillGradient.EvaluateFill(sprite.FillColor,Vector2.one);
                         if(glass?(low.a<=0||high.a>=1||low.a>=high.a):(low.a!=1||high.a!=1))
