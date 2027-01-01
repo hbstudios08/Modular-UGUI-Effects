@@ -27,6 +27,7 @@ namespace ModularUIEffects
         [SerializeField] string selectedSavedPalette;
         [MenuItem("GameObject/Modular UI/Palette Generator...",false,11)]
         static void OpenMenu()=>Open();
+        [MenuItem("ModularUI/Palette Generator", false, 40)]
         internal static void Open(){var w=GetWindow<ModularUIThemeGenerator>("UI Palette Generator");w.minSize=new Vector2(420,530);w.Show();}
         void OnEnable(){if(locked==null||locked.Length!=4)locked=new bool[4];if(palette==null)palette=new ModularUIColorPalette();if(history==null)history=new List<string>();if(cursor<0||cursor>=history.Count)Record();}
         void Record(){if(cursor+1<history.Count)history.RemoveRange(cursor+1,history.Count-cursor-1);history.Add(JsonUtility.ToJson(palette));if(history.Count>80)history.RemoveAt(0);cursor=history.Count-1;}
@@ -76,6 +77,10 @@ namespace ModularUIEffects
         }
         void OnGUI()
         {
+            using(var theme=ModularUIEffects.EditorDesignerTheme.Open(this))DrawThemedGUI();
+        }
+        void DrawThemedGUI()
+        {
             scroll=EditorGUILayout.BeginScrollView(scroll);
             try
             {
@@ -85,7 +90,7 @@ namespace ModularUIEffects
                 int savedIndex=Mathf.Max(0,Array.IndexOf(names,selectedSavedPalette));
                 using(new EditorGUILayout.HorizontalScope())
                 {
-                    int choice=EditorGUILayout.Popup(savedIndex,names);
+                    int choice=ModularUIEffects.DesignerDropdown.Popup(savedIndex,names);
                     if(choice!=savedIndex)
                     {
                         selectedSavedPalette=choice>0?names[choice]:null;
@@ -95,7 +100,7 @@ namespace ModularUIEffects
                     using(new EditorGUI.DisabledScope(choice==0||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling||EditorApplication.isUpdating))
                         if(GUILayout.Button("Delete Palette",GUILayout.Width(110)))DeleteSavedPalette(selectedSavedPalette);
                 }
-                harmony=(ModularPaletteHarmony)EditorGUILayout.EnumPopup("Harmony",harmony);
+                harmony=(ModularPaletteHarmony)ModularUIEffects.DesignerDropdown.EnumPopup("Harmony",harmony);
                 using(new EditorGUILayout.HorizontalScope())
                 {
                     if(GUILayout.Button("Generate",GUILayout.Height(28)))Generate();

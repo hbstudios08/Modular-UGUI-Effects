@@ -13,7 +13,7 @@ namespace ModularUIEffects
         {
             var theme=(ModularUITheme)target;
             EditorGUILayout.HelpBox("Only explicitly linked objects are recolored. Remove a binding to keep an object's custom appearance.",MessageType.Info);
-            var assets=ModularUIColorPalette.Assets();var names=new[]{"Load saved palette..."}.Concat(assets.Select(a=>a.name)).ToArray();int index=EditorGUILayout.Popup(0,names);
+            var assets=ModularUIColorPalette.Assets();var names=new[]{"Load saved palette..."}.Concat(assets.Select(a=>a.name)).ToArray();int index=ModularUIEffects.DesignerDropdown.Popup(0,names);
             if(index>0){var p=ModularUIColorPalette.Load(names[index]);if(p!=null){Undo.RecordObject(theme,"Load UI Palette");theme.palette=p;EditorUtility.SetDirty(theme);}}
             DrawDefaultInspector();
             using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))

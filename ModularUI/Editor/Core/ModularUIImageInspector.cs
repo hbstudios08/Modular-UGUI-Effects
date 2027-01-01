@@ -231,7 +231,7 @@ namespace ModularUIEffects
             EditorGUI.BeginChangeCheck();
             EditorGUI.showMixedValue=mixed;
             var choices=owners.Any(o=>o.IsText)?new[]{ModularImageMode.Baked,ModularImageMode.LiveEffects}:new[]{ModularImageMode.Baked,ModularImageMode.LiveEffects,ModularImageMode.Hybrid};
-            int index=EditorGUILayout.Popup("Mode",System.Array.IndexOf(choices,current),choices.Select(x=>x==ModularImageMode.LiveEffects?"Live Effects":x.ToString()).ToArray());
+            int index=ModularUIEffects.DesignerDropdown.Popup("Mode",System.Array.IndexOf(choices,current),choices.Select(x=>x==ModularImageMode.LiveEffects?"Live Effects":x.ToString()).ToArray());
             var next=index>=0?choices[index]:current;
             EditorGUI.showMixedValue=false;
             if(!EditorGUI.EndChangeCheck())return;
@@ -450,14 +450,23 @@ namespace ModularUIEffects
                 (!go.GetComponent<Image>() && go.GetComponent<TextMeshProUGUI>() && !go.GetComponent<ModularUIImage>()));
         }
         internal static bool CanConvertSelection() => !EditorApplication.isPlayingOrWillChangePlaymode && Selection.gameObjects.Any(CanConvert);
-        [MenuItem("GameObject/Convert to Modular UI", true, 49)]
-        static bool ValidateConvert() => CanConvertSelection();
-        [MenuItem("GameObject/Convert to Modular UI", false, 49)]
-        static void ConvertContext(MenuCommand command)
+        static GameObject[] ConvertMenuTargets(MenuCommand command)
         {
-            var context = command.context as GameObject;
-            ConvertObjects(context && !Selection.gameObjects.Contains(context) ? new[]{context} : Selection.gameObjects);
+            var context=command?.context as GameObject;
+            var selected=Selection.gameObjects;
+            return context && !selected.Contains(context) ? new[]{context} : selected;
         }
+        [MenuItem("GameObject/Convert to Modular UI", true, 49)]
+        static bool ValidateConvert(MenuCommand command) =>
+            !EditorApplication.isPlayingOrWillChangePlaymode && ConvertMenuTargets(command).Any(CanConvert);
+        [MenuItem("GameObject/Convert to Modular UI", false, 49)]
+        static void ConvertContext(MenuCommand command) => ConvertObjects(ConvertMenuTargets(command));
+
+        // Same conversion as Quick Start, with Hierarchy context menu priority.
+        [MenuItem("GameObject/Modular UI/Add Component/Modular UI Image", false, 10)]
+        static void AddModularUIImageContext(MenuCommand command) => ConvertContext(command);
+        [MenuItem("GameObject/Modular UI/Add Component/Modular UI Image", true, 10)]
+        static bool ValidateAddModularUIImageContext(MenuCommand command) => ValidateConvert(command);
         internal static void ConvertSelected() => ConvertObjects(Selection.gameObjects);
         static void ConvertObjects(GameObject[] candidates)
         {

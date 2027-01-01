@@ -59,7 +59,7 @@ namespace ModularUIEffects
                         bool previousMixed=EditorGUI.showMixedValue;
                         EditorGUI.showMixedValue=mixedThickness;
                         EditorGUI.BeginChangeCheck();
-                        int nextThickness=EditorGUILayout.IntPopup("Circle Outline Thickness",currentThickness,
+                        int nextThickness=ModularUIEffects.DesignerDropdown.IntPopup("Circle Outline Thickness",currentThickness,
                             new[]{"2 px","4 px","6 px (Default)","8 px","12 px"},new[]{2,4,6,8,12});
                         if(EditorGUI.EndChangeCheck())atlasPicker.ApplyCircleOutlineThickness(targets,nextThickness);
                         EditorGUI.showMixedValue=previousMixed;

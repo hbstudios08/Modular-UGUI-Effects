@@ -95,7 +95,7 @@ namespace ModularUISprites
         void AddEffectMenu()
         {
             var menu=new GenericMenu();
-            foreach(var type in TypeCache.GetTypesDerivedFrom<SpriteEffectModule>().Where(t=>!t.IsAbstract&&!t.ContainsGenericParameters&&t.IsSerializable&&t.GetConstructor(Type.EmptyTypes)!=null).OrderBy(t=>t.Name))
+            foreach(var type in TypeCache.GetTypesDerivedFrom<SpriteEffectModule>().Where(t=>t!=typeof(ParticleEffect)&&!t.IsAbstract&&!t.ContainsGenericParameters&&t.IsSerializable&&t.GetConstructor(Type.EmptyTypes)!=null).OrderBy(t=>t.Name))
             {
                 var m=(SpriteEffectModule)Activator.CreateInstance(type);
                 if(!GeneratorRuntimeEffects.IsShaderEffect(m))continue;
@@ -118,7 +118,7 @@ namespace ModularUISprites
             }
             using(new EditorGUI.DisabledScope(indices.Length==0&&!colored))
             {
-                int next=EditorGUILayout.Popup(label,current,names.ToArray());
+                int next=ModularUIEffects.DesignerDropdown.Popup(label,current,names.ToArray());
                 if(next!=current&&next>0)
                 {
                     if(colored&&next==names.Count-1)
@@ -149,7 +149,7 @@ namespace ModularUISprites
                 if(GUILayout.Button("Refresh presets"))InvalidateCatalog();
             }
             recipe.effectLayoutSize=Vector2.Max(Vector2.zero,EditorGUILayout.Vector2Field("Effect layout size",recipe.effectLayoutSize));
-            recipe.previewScalingMode=(int)(EffectScalingMode)EditorGUILayout.EnumPopup("Effect scaling",(EffectScalingMode)recipe.previewScalingMode);
+            recipe.previewScalingMode=(int)(EffectScalingMode)ModularUIEffects.DesignerDropdown.EnumPopup("Effect scaling",(EffectScalingMode)recipe.previewScalingMode);
             SyncEffects();effectEditor.Update();var list=effectEditor.FindProperty("modules");int remove=-1;
             for(int i=0;i<list.arraySize;i++)
             {
@@ -250,10 +250,15 @@ namespace ModularUISprites
             string p=EditorUtility.SaveFilePanel("Save effect modules JSON",folder==null?Application.dataPath:Path.GetFullPath(folder),recipe.name+"_Effects","json");if(string.IsNullOrEmpty(p))return;
             try{File.WriteAllText(p,EffectPresetData.Write(GeneratorRuntimeEffects.Read(recipe)));AssetDatabase.Refresh();}catch(Exception e){error=e.Message;}
         }
+        [MenuItem("ModularUI/Sprite Generator", false, 41)]
         public static void Open(){var w=GetWindow<UISpriteGeneratorWindow>("UI Sprite Generator");w.minSize=new Vector2(600,420);}
         void OnEnable(){dirty=true;EditorApplication.projectChanged+=InvalidateCatalog;}
         void OnDisable(){EditorApplication.projectChanged-=InvalidateCatalog;if(preview)DestroyImmediate(preview);if(comparison)DestroyImmediate(comparison);if(checker)DestroyImmediate(checker);if(effectSettings)DestroyImmediate(effectSettings);effectSettings=null;effectEditor=null;loadedEffects=null;}
         void OnGUI()
+        {
+            using(var theme=ModularUIEffects.EditorDesignerTheme.Open(this))DrawThemedGUI();
+        }
+        void DrawThemedGUI()
         {
             if(recipe==null)recipe=SpriteRecipe.CreateNeutral();
             EnsureAutomaticLayout();
@@ -262,7 +267,7 @@ namespace ModularUISprites
                 EnsureCatalog();
                 if(shapeCatalog.Length>0)
                 {
-                    int next=EditorGUILayout.Popup(Mathf.Clamp(preset+1,0,shapeCatalog.Length),new[]{"Select shape preset..."}.Concat(shapeCatalog.Select(e=>e.label.Replace("Generator / ",""))).ToArray(),GUILayout.MinWidth(130),GUILayout.MaxWidth(250))-1;
+                    int next=ModularUIEffects.DesignerDropdown.Popup(Mathf.Clamp(preset+1,0,shapeCatalog.Length),new[]{"Select shape preset..."}.Concat(shapeCatalog.Select(e=>e.label.Replace("Generator / ",""))).ToArray(),GUILayout.MinWidth(130),GUILayout.MaxWidth(250))-1;
                     if(next!=preset){preset=next;if(next>=0){LoadShapeEntry();GUIUtility.ExitGUI();}}
                     if(preset>=0&&GUILayout.Button("Reapply shape",EditorStyles.toolbarButton)){LoadShapeEntry();GUIUtility.ExitGUI();}
                 }
@@ -299,11 +304,18 @@ namespace ModularUISprites
                 {
                     GUILayout.Label("Preview",EditorStyles.boldLabel);
                     EditorGUI.BeginChangeCheck();
-                    comparisonMode=EditorGUILayout.Popup("View",comparisonMode,new[]{"Generated PNG","Runtime reference (1x)","Baked Image","Sliced Image","Difference (runtime vs baked Image)","Tinted Image","Baked RGB Mask preview"});
+                    if(RuntimeSpritePreview.IsSupported)
+                        comparisonMode=ModularUIEffects.DesignerDropdown.Popup("View",comparisonMode,new[]{"Generated PNG","Runtime reference (1x)","Baked Image","Sliced Image","Difference (runtime vs baked Image)","Tinted Image","Baked RGB Mask preview"});
+                    else
+                    {
+                        if(comparisonMode!=0&&comparisonMode!=1&&comparisonMode!=6){comparisonMode=0;error=null;comparisonDirty=true;}
+                        comparisonMode=ModularUIEffects.DesignerDropdown.IntPopup("View",comparisonMode,new[]{"Generated PNG","Compatibility reference","Baked RGB Mask preview"},new[]{0,1,6});
+                        EditorGUILayout.HelpBox("SRP detected: generated sprites and RGB masks automatically use compatibility baking. Camera-based Image comparisons require Built-in.",MessageType.Info);
+                    }
                     if(comparisonMode==3 || comparisonMode==5)comparisonSize=EditorGUILayout.Vector2Field("Test layout size",comparisonSize);
                     if(comparisonMode==5)comparisonTint=EditorGUILayout.ColorField("Test tint",comparisonTint);
                     if(comparisonMode==6){
-                        var selected=(BakedPalette)EditorGUILayout.EnumPopup("Tint palette",maskPalette);
+                        var selected=(BakedPalette)ModularUIEffects.DesignerDropdown.EnumPopup("Tint palette",maskPalette);
                         if(selected!=maskPalette)
                         {
                             var style=maskAppearanceStyle;bool outline=maskOutlineOnly;
@@ -367,9 +379,9 @@ namespace ModularUISprites
                             }
                         }
                         maskBevelLighting=EditorGUILayout.Toggle("Baked lighting enabled",maskBevelLighting);
-                        var sp=(BakedShinePreset)EditorGUILayout.EnumPopup("Shine preset",maskShine.preset);if(sp!=maskShine.preset)maskShine.Apply(sp);
+                        var sp=(BakedShinePreset)ModularUIEffects.DesignerDropdown.EnumPopup("Shine preset",maskShine.preset);if(sp!=maskShine.preset)maskShine.Apply(sp);
                         maskShine.enabled=EditorGUILayout.Toggle("Shine enabled",maskShine.enabled);
-                        if(maskShine.enabled){maskShine.region=(BakedShineRegion)EditorGUILayout.EnumPopup("Shine region",maskShine.region);maskShine.intensity=EditorGUILayout.Slider("Shine intensity",maskShine.intensity,0,1);maskShine.width=EditorGUILayout.Slider("Shine width",maskShine.width,.03f,.5f);maskShine.angle=EditorGUILayout.Slider("Shine angle",maskShine.angle,0,360);maskShine.duration=EditorGUILayout.Slider("Shine duration",maskShine.duration,.25f,4);maskShine.interval=EditorGUILayout.Slider("Shine interval",maskShine.interval,.5f,12);maskShineTime=EditorGUILayout.Slider("Shine snapshot time",maskShineTime,0,12);}
+                        if(maskShine.enabled){maskShine.region=(BakedShineRegion)ModularUIEffects.DesignerDropdown.EnumPopup("Shine region",maskShine.region);maskShine.intensity=EditorGUILayout.Slider("Shine intensity",maskShine.intensity,0,1);maskShine.width=EditorGUILayout.Slider("Shine width",maskShine.width,.03f,.5f);maskShine.angle=EditorGUILayout.Slider("Shine angle",maskShine.angle,0,360);maskShine.duration=EditorGUILayout.Slider("Shine duration",maskShine.duration,.25f,4);maskShine.interval=EditorGUILayout.Slider("Shine interval",maskShine.interval,.5f,12);maskShineTime=EditorGUILayout.Slider("Shine snapshot time",maskShineTime,0,12);}
                     }
                     if(EditorGUI.EndChangeCheck())comparisonDirty=true;
                     if(comparisonMode!=0&&GUILayout.Button("Render comparison"))RenderComparison();
@@ -399,7 +411,7 @@ namespace ModularUISprites
                 dirty=true;comparisonDirty=true;forcePresetPreview=true;
             }
             if(SpriteExport.GeneratedFrame(r))
-                r.paddingAsShapeInset=EditorGUILayout.Popup("Padding mode",r.paddingAsShapeInset?1:0,new[]{"Canvas margin","Shape inset"})==1;
+                r.paddingAsShapeInset=ModularUIEffects.DesignerDropdown.Popup("Padding mode",r.paddingAsShapeInset?1:0,new[]{"Canvas margin","Shape inset"})==1;
             if(!string.IsNullOrEmpty(r.sourceSpriteGuid))
             {
                 EditorGUILayout.HelpBox("This loaded recipe references an existing sprite.",MessageType.Info);
@@ -416,7 +428,8 @@ namespace ModularUISprites
         {
             advancedRendering=EditorGUILayout.Foldout(advancedRendering,"Advanced Rendering",true);
             if(!advancedRendering)return;
-            recipe.useLegacyBake=EditorGUILayout.Popup("Renderer",recipe.useLegacyBake?1:0,new[]{"Runtime shader","Legacy compatibility"})==1;
+            recipe.useLegacyBake=ModularUIEffects.DesignerDropdown.Popup("Renderer",recipe.useLegacyBake?1:0,new[]{"Runtime shader","Legacy compatibility"})==1;
+            if(!RuntimeSpritePreview.IsSupported)EditorGUILayout.HelpBox("Keep Runtime shader selected for neutral RGB masks. Compatibility rendering is selected automatically in SRP; explicit legacy mode retains its existing recipe semantics.",MessageType.Info);
             recipe.autoEffectPadding=EditorGUILayout.ToggleLeft("Fit expanded effects into output",recipe.autoEffectPadding);
             if(SpriteExport.GeneratedFrame(recipe))
             {
@@ -425,15 +438,15 @@ namespace ModularUISprites
                 if(!SpriteExport.PreserveOuter(recipe))EditorGUILayout.HelpBox("Fixed frame: outward effects beyond the render area are clipped. Enable Preserve outer effects (auto fit) to reserve room for them.",MessageType.Info);
             }
 
-            recipe.previewEdgeMode=(int)(EdgeRenderingMode)EditorGUILayout.EnumPopup("Edge rendering",(EdgeRenderingMode)recipe.previewEdgeMode);
-            recipe.previewHighQuality=EditorGUILayout.Popup("Export quality",recipe.previewHighQuality?1:0,new[]{"Standard","High"})==1;
+            recipe.previewEdgeMode=(int)(EdgeRenderingMode)ModularUIEffects.DesignerDropdown.EnumPopup("Edge rendering",(EdgeRenderingMode)recipe.previewEdgeMode);
+            recipe.previewHighQuality=ModularUIEffects.DesignerDropdown.Popup("Export quality",recipe.previewHighQuality?1:0,new[]{"Standard","High"})==1;
             if(GeneratorRuntimeEffects.Read(recipe).Any(m=>m.enabled&&m is ExtrusionEffect))EditorGUILayout.HelpBox("Extrusion uses full depth sampling in the generator, even when Optimized edge rendering is selected.",MessageType.Info);
 
 
             recipe.supersampling=EditorGUILayout.IntSlider("Supersampling",Mathf.Clamp(recipe.supersampling,1,4),1,4);
             recipe.previewReferencePPU=Mathf.Max(1,EditorGUILayout.FloatField("Canvas reference PPU",recipe.previewReferencePPU));
             if(recipe.previewScalingMode==(int)EffectScalingMode.ScreenPixels)recipe.previewScreenScale=Vector2.Max(Vector2.one*.001f,EditorGUILayout.Vector2Field("Source screen scale",recipe.previewScreenScale));
-            fullResolutionPreview=EditorGUILayout.Popup("Preview resolution",fullResolutionPreview?1:0,new[]{"Fast","Full"})==1;
+            fullResolutionPreview=ModularUIEffects.DesignerDropdown.Popup("Preview resolution",fullResolutionPreview?1:0,new[]{"Fast","Full"})==1;
         }
         void DrawLegacyStyle(SpriteRecipe r)
         {
@@ -483,14 +496,14 @@ namespace ModularUISprites
         }
         static void DrawTintGradient(string label,BakedGradient g)
         {
-            g.mode=(BakedGradientMode)EditorGUILayout.EnumPopup(label+" gradient",g.mode);
+            g.mode=(BakedGradientMode)ModularUIEffects.DesignerDropdown.EnumPopup(label+" gradient",g.mode);
             if(g.mode==BakedGradientMode.Solid)return;
             g.bottom=EditorGUILayout.ColorField(label+" bottom / left",g.bottom);
             if(label=="Fill")g.bottom.a=EditorGUILayout.Slider(new GUIContent("Gradient Alpha","Bottom/left opacity relative to Fill Alpha."),g.bottom.a,0f,1f);
             if(g.mode==BakedGradientMode.Angled||g.mode==BakedGradientMode.Metallic)g.angle=EditorGUILayout.Slider(label+" angle",g.angle,0,360);
             if(g.mode==BakedGradientMode.Metallic)g.metallicStrength=EditorGUILayout.Slider(label+" metallic strength",g.metallicStrength,0,1);
         }
-        static string Choose(string label,string current,string[] values){int i=Array.IndexOf(values,current);return values[EditorGUILayout.Popup(label,Mathf.Max(0,i),values)];}
+        static string Choose(string label,string current,string[] values){int i=Array.IndexOf(values,current);return values[ModularUIEffects.DesignerDropdown.Popup(label,Mathf.Max(0,i),values)];}
         void Refresh(){comparisonDirty=true;try{var t=SpriteRendererCore.Generate(recipe,fullResolutionPreview?2048:384);if(preview)DestroyImmediate(preview);preview=t;dirty=false;error=null;}catch(Exception e){error=e.Message;dirty=false;}Repaint();}
         void RenderComparison()
         {

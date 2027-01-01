@@ -1,0 +1,6 @@
+Google Material Symbols
+Source: https://github.com/google/material-design-icons/tree/master/variablefont
+Downloaded 2026-12-30 from raw.githubusercontent.com/google/material-design-icons/master/variablefont/
+Original files: MaterialSymbols{Outlined,Rounded,Sharp}[FILL,GRAD,opsz,wght].ttf and corresponding .codepoints.
+License: Apache License, Version 2.0 (see GoogleMaterialSymbols-LICENSE.txt).
+Modified data: glyph contours flattened to integer font-unit polygon points using fontTools, at weight 400, optical size 24, grade 0, fill 0 or 1; aliases mapped by codepoint. Compressed with gzip. Not a font file; editor-only rendering data.

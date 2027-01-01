@@ -12,6 +12,7 @@ namespace ModularUISprites
 {
     internal static class RuntimeSpritePreview
     {
+        internal static bool IsSupported => UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline==null;
         public static Sprite Source(SpriteRecipe r)
         {
             if(string.IsNullOrEmpty(r.sourceSpriteGuid))return null;
@@ -44,7 +45,7 @@ namespace ModularUISprites
         public static Texture2D Render(Texture2D source,SpriteRecipe r,int width,int height,bool baked=false)
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Exit Play Mode before using runtime sprite capture or export.");
-            if(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline!=null)throw new InvalidOperationException("Runtime preview currently requires Built-in Render Pipeline. Enable legacy bake for SRP projects.");
+            if(!IsSupported)throw new InvalidOperationException("Camera-based Image comparison and captured sprite previews require Built-in Render Pipeline. Generated shapes use automatic compatibility baking in SRP.");
             var scene=EditorSceneManager.NewPreviewScene();RenderTexture rt=null;Texture2D output=null;Sprite generated=null;var prev=RenderTexture.active;bool srgb=GL.sRGBWrite;
             try
             {

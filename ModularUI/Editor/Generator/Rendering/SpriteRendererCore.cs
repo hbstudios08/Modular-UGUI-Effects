@@ -58,6 +58,9 @@ namespace ModularUISprites
             catch{if(result!=null)Object.DestroyImmediate(result);throw;}
             finally{Object.DestroyImmediate(inner);}
         }
+        // Keep renderer choice local: explicit legacy recipes have different export semantics.
+        internal static bool UseCompatibilityBake(SpriteRecipe r,bool runtimePreviewSupported)
+            => r.useLegacyBake||(!runtimePreviewSupported&&string.IsNullOrEmpty(r.sourceSpriteGuid));
         static Texture2D GenerateCore(SpriteRecipe r,int limit)
         {
             var modules=GeneratorRuntimeEffects.Read(r);
@@ -65,10 +68,13 @@ namespace ModularUISprites
             bool captured=!string.IsNullOrEmpty(r.sourceSpriteGuid);
             if(!styled&&!captured)return GenerateBase(r,limit);
             if(r.useLegacyBake && captured)throw new System.InvalidOperationException("Captured source requires the runtime renderer. Clear captured source to use legacy bake.");
-            var source=GenerateBase(r,r.useLegacyBake?limit:2048);
+            bool runtimeSupported=RuntimeSpritePreview.IsSupported;
+            if(captured&&!runtimeSupported)throw new System.InvalidOperationException("Captured sprite preview requires Built-in Render Pipeline. Clear the captured source to bake a generated shape in SRP.");
+            bool compatibility=UseCompatibilityBake(r,runtimeSupported);
+            var source=GenerateBase(r,compatibility?limit:2048);
             int w=Mathf.Clamp(r.width,8,2048),h=Mathf.Clamp(r.height,8,2048);
             float scale=Mathf.Min(1f,Mathf.Max(8,limit)/(float)Mathf.Max(w,h));
-            try{return r.useLegacyBake?GeneratorRuntimeEffects.Render(source,r,modules):RuntimeSpritePreview.Render(source,r,Mathf.Max(1,Mathf.RoundToInt(w*scale)),Mathf.Max(1,Mathf.RoundToInt(h*scale)));}
+            try{return compatibility?GeneratorRuntimeEffects.Render(source,r,modules,!r.useLegacyBake):RuntimeSpritePreview.Render(source,r,Mathf.Max(1,Mathf.RoundToInt(w*scale)),Mathf.Max(1,Mathf.RoundToInt(h*scale)));}
             finally{Object.DestroyImmediate(source);}
         }
         public static Texture2D GenerateBase(SpriteRecipe r,int limit=2048)

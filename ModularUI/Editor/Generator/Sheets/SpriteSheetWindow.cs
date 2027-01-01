@@ -38,6 +38,10 @@ namespace ModularUISprites
         }
         void OnGUI()
         {
+            using(var theme=ModularUIEffects.EditorDesignerTheme.Open(this))DrawThemedGUI();
+        }
+        void DrawThemedGUI()
+        {
             var r=project.recipe;var s=project.sheet;
             using(new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
@@ -55,7 +59,7 @@ namespace ModularUISprites
                     EditorGUILayout.LabelField("Source Sprite",EditorStyles.boldLabel);
                     using(new EditorGUILayout.HorizontalScope())
                     {
-                        preset=EditorGUILayout.Popup(preset,SpritePresets.Names);
+                        preset=ModularUIEffects.DesignerDropdown.Popup(preset,SpritePresets.Names);
                         if(GUILayout.Button("Load",GUILayout.Width(55))){project.recipe=SpritePresets.Create(preset);r=project.recipe;baseDirty=true;}
                     }
                     EditorGUI.BeginChangeCheck();
@@ -68,7 +72,7 @@ namespace ModularUISprites
                     EditorGUILayout.Space();EditorGUILayout.LabelField("Sheet & Animation",EditorStyles.boldLabel);
                     EditorGUI.BeginChangeCheck();
                     string[] names=SpriteSheetModules.Animations.Select(a=>a.Name).ToArray();
-                    int selected=Array.IndexOf(names,s.animation);s.animation=names[EditorGUILayout.Popup("Animation",Mathf.Max(0,selected),names)];
+                    int selected=Array.IndexOf(names,s.animation);s.animation=names[ModularUIEffects.DesignerDropdown.Popup("Animation",Mathf.Max(0,selected),names)];
                     s.frames=EditorGUILayout.IntSlider("Frame count",s.frames,1,128);s.columns=EditorGUILayout.IntSlider("Columns",Mathf.Clamp(s.columns,1,s.frames),1,s.frames);
                     s.fps=EditorGUILayout.Slider("FPS",s.fps,1,60);s.loop=EditorGUILayout.Toggle("Loop",s.loop);
                     s.gap=EditorGUILayout.IntSlider("Cell gap",s.gap,0,64);s.margin=EditorGUILayout.IntSlider("Outer margin",s.margin,0,64);

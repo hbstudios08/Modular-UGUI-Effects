@@ -16,6 +16,19 @@ namespace ModularUISprites
             if(!Mathf.Approximately(SpriteExport.EffectivePPU(sliceTest),256)){failed++;Debug.LogError("Automatic export PPU mismatch.");}
             sliceTest.autoSlice=false;sliceTest.pixelsPerUnit=100;
             if(!Mathf.Approximately(SpriteExport.EffectivePPU(sliceTest),100)){failed++;Debug.LogError("Manual export PPU mismatch.");}
+            try
+            {
+                var probe=SpriteRecipe.CreateNeutral();
+                if(SpriteRendererCore.UseCompatibilityBake(probe,true)||!SpriteRendererCore.UseCompatibilityBake(probe,false)||probe.useLegacyBake)
+                    throw new InvalidOperationException("Automatic SRP bake routing changed the generated recipe or Built-in path.");
+                probe.sourceSpriteGuid="captured";
+                if(SpriteRendererCore.UseCompatibilityBake(probe,false))
+                    throw new InvalidOperationException("Captured source incorrectly routed to generated compatibility bake.");
+                probe.sourceSpriteGuid="";probe.useLegacyBake=true;
+                if(!SpriteRendererCore.UseCompatibilityBake(probe,true)||!SpriteRendererCore.UseCompatibilityBake(probe,false))
+                    throw new InvalidOperationException("Explicit legacy routing changed.");
+            }
+            catch(Exception e){failed++;Debug.LogError("Renderer selection: "+e.Message);}
             try{ValidateZeroPadding();Debug.Log("Zero-padding framing, slicing and mask coverage checks passed.");}
             catch(Exception e){failed++;Debug.LogError("Zero-padding export: "+e.Message);}
             var settings=ScriptableObject.CreateInstance<GeneratorEffectSettings>();
@@ -103,11 +116,15 @@ namespace ModularUISprites
             {
                 var r=new SpriteRecipe{width=128,height=64,shape="Rounded Rectangle",padding=8,cornerRadius=8,effectLayoutSize=new Vector2(128,64),previewEdgeMode=(int)EdgeRenderingMode.Automatic,previewHighQuality=true,autoEffectPadding=false};
                 r.effectJson=EffectPresetData.Write(new SpriteEffectModule[]{new GradientEffect{top=Color.white,bottom=Color.gray,style=GradientStyle.Vertical},new OutlineEffect{width=3,color=Color.white},new BevelEffect{thickness=5,depth=.8f,highlightColor=Color.white,shadowColor=Color.gray},new ExtrusionEffect{thickness=4,color=Color.gray}});
+                string recipeBefore=JsonUtility.ToJson(r);
                 mask=BakedMaskExport.Generate(r);
+                if(JsonUtility.ToJson(r)!=recipeBefore||mask.width!=128||mask.height!=64)
+                    throw new InvalidOperationException("Mask export changed the recipe or dimensions.");
                 var data=mask.GetPixels32();
                 if(!data.Any(c=>c.a>0&&c.r>8)||!data.Any(c=>c.a>0&&c.g>8)||!data.Any(c=>c.a>0&&c.b>8))throw new InvalidOperationException("Mask must contain fill, border and highlight weights.");
                 if(data.Any(c=>c.r+c.g+c.b>257))throw new InvalidOperationException("Mask weights exceed normalized luminance.");
                 r.previewEdgeMode=(int)EdgeRenderingMode.OptimizedQuality;
+                if(!RuntimeSpritePreview.IsSupported)r.paddingAsShapeInset=true;
                 r.effectJson=EffectPresetData.Write(new SpriteEffectModule[]{new ExtrusionEffect{thickness=6,color=Color.white}});
                 depth=SpriteRendererCore.Generate(r);r.effectJson=EffectPresetData.Write(new SpriteEffectModule[]{new ColorEffect()});plain=SpriteRendererCore.Generate(r);
                 var d=depth.GetPixels32();var a=plain.GetPixels32();

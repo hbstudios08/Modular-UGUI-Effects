@@ -20,8 +20,8 @@ namespace ModularUIEffects
             var assets=ModularUIColorPalette.Assets();
             var builtins=(BakedPalette[])System.Enum.GetValues(typeof(BakedPalette));
             var labels=new System.Collections.Generic.List<string>();
-            foreach(var value in builtins)labels.Add(ObjectNames.NicifyVariableName(value.ToString()));
-            foreach(var asset in assets)labels.Add(System.Array.Exists(builtins,v=>v.ToString()==asset.name||ObjectNames.NicifyVariableName(v.ToString())==asset.name)?asset.name+" (Generated)":asset.name);
+            foreach(var value in builtins)labels.Add(value==BakedPalette.Custom?"Custom/Manual Colors":ObjectNames.NicifyVariableName(value.ToString()));
+            foreach(var asset in assets)labels.Add("Custom/"+asset.name);
             var first=(UIBakedSprite)target;
             var generated=GeneratedName(first,assets);
             int index=System.Array.IndexOf(builtins,first.SelectedPalette);
@@ -29,8 +29,10 @@ namespace ModularUIEffects
             {
                 int found=System.Array.FindIndex(assets,a=>a.name==generated);
                 if(found>=0)index=builtins.Length+found;
-                else {index=labels.Count;labels.Add(generated+" (Missing)");}
+                else {index=labels.Count;labels.Add("Custom/"+generated+" (Missing)");}
             }
+            int generatorIndex=labels.Count;
+            labels.Add("Custom/Open Palette Generator");
             bool mixed=false;
             foreach(var obj in targets)
             {
@@ -39,22 +41,17 @@ namespace ModularUIEffects
             }
             var paletteRow=EditorGUILayout.GetControlRect();
             var controls=EditorGUI.PrefixLabel(paletteRow,new GUIContent("Palette"));
-            const float gap=4f;
-            float half=Mathf.Max(0f,(controls.width-gap)*0.5f);
-            var popupRect=new Rect(controls.x,controls.y,half,controls.height);
-            var generatorRect=new Rect(controls.x+half+gap,controls.y,half,controls.height);
             bool previousMixed=EditorGUI.showMixedValue;
             int previousIndent=EditorGUI.indentLevel;
             EditorGUI.indentLevel=0;
             EditorGUI.showMixedValue=mixed;
             EditorGUI.BeginChangeCheck();
-            int next=EditorGUI.Popup(popupRect,Mathf.Max(0,index),labels.ToArray());
+            int next=ModularUIEffects.DesignerDropdown.Popup(controls,Mathf.Max(0,index),labels.ToArray());
             bool changed=EditorGUI.EndChangeCheck();
             EditorGUI.showMixedValue=previousMixed;
-            string generatorLabel=half>=145f?"Open Palette Generator":"Generator";
-            if(GUI.Button(generatorRect,new GUIContent(generatorLabel,"Open Palette Generator")))ModularUIThemeGenerator.Open();
             EditorGUI.indentLevel=previousIndent;
-            if(changed && next<builtins.Length+assets.Length)
+            if(changed && next==generatorIndex)ModularUIThemeGenerator.Open();
+            else if(changed && next>=0 && next<builtins.Length+assets.Length)
             {
                 if(next<builtins.Length)ApplyBuiltIn(builtins[next]);
                 else

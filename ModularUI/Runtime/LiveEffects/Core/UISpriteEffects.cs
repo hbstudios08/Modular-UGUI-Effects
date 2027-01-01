@@ -295,7 +295,7 @@ namespace ModularUIEffects
             if (IsBaked) { needsRuntimeAnimation = false; particleEngine.Release(); atmosphere.Release(); tmpAdapter.Detach(); ReleaseMaterial(); graphic.SetVerticesDirty(); graphic.SetMaterialDirty(); return; }
             particleEngine.Sync(this);
             atmosphere.Sync(this);
-            needsRuntimeAnimation = hasAnimatedMaterial || Get<ParticleEffect>()?.enabled == true || Get<LightningEffect>()?.enabled == true || Get<VolumetricLightEffect>()?.enabled == true;
+            needsRuntimeAnimation = hasAnimatedMaterial || (Get<ParticleEffect>()?.enabled == true && GetComponent<ModularUIParticles>()==null) || Get<LightningEffect>()?.enabled == true || Get<VolumetricLightEffect>()?.enabled == true;
             tmpAdapter.Sync(this);
             wasPreview = ShouldRender;
             lastSprite = ActiveSprite;
@@ -323,20 +323,24 @@ namespace ModularUIEffects
 
         public bool PlayParticles(string id)
         {
+            var separate=GetComponent<ModularUIParticles>();
+            if(separate!=null)return separate.PlayPreset(id);
             var preset=ParticleSettings.Load(id);
             if(preset==null){Debug.LogWarning("Particle preset not found: "+id,this);return false;}
             var module=GetOrAdd<ParticleEffect>();module.enabled=true;module.settings=preset;Refresh();return true;
         }
         public void SetParticleTexture(Texture2D texture)
         {
+            var separate=GetComponent<ModularUIParticles>();
+            if(separate!=null){separate.SetTexture(texture);return;}
             particleTextureOverride = texture;
             Refresh();
         }
-        public void StopParticles()=>particleEngine.StopEmission();
-        public void ClearParticles()=>particleEngine.Clear();
-        public void PauseParticles()=>particleEngine.Pause();
-        public void ResumeParticles()=>particleEngine.Resume();
-        public void RestartParticles()=>particleEngine.Restart();
+        public void StopParticles(){var separate=GetComponent<ModularUIParticles>();if(separate!=null)separate.StopEmission();else particleEngine.StopEmission();}
+        public void ClearParticles(){var separate=GetComponent<ModularUIParticles>();if(separate!=null)separate.Clear();else particleEngine.Clear();}
+        public void PauseParticles(){var separate=GetComponent<ModularUIParticles>();if(separate!=null)separate.Pause();else particleEngine.Pause();}
+        public void ResumeParticles(){var separate=GetComponent<ModularUIParticles>();if(separate!=null)separate.Resume();else particleEngine.Resume();}
+        public void RestartParticles(){var separate=GetComponent<ModularUIParticles>();if(separate!=null)separate.Restart();else particleEngine.Restart();}
 
         static Shader defaultImageShader;
         Shader ResolveShader() => IsTextTarget ? tmpAdapter.ResolveShader(tmpShaderOverride) : (shaderOverride != null ? shaderOverride : (defaultImageShader != null ? defaultImageShader : (defaultImageShader = Resources.Load<Shader>("ModularUI/UISpriteEffects"))));

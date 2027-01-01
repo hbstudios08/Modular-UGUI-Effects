@@ -27,9 +27,12 @@ namespace ModularUIEffects
         Vector2 scroll;
         int tab;
 
+        [MenuItem("ModularUI/Batch Manager", false, 30)]
         public static void Open()
         {
-            ModularUISprites.ModularUISetupWindow.OpenGuide();
+            var window = GetWindow<ModularUIManager>("Batch Manager");
+            window.minSize = new Vector2(460, 390);
+            window.Show();
         }
         void OnEnable()
         {
@@ -91,7 +94,7 @@ namespace ModularUIEffects
                 if (name.EndsWith(r.ToString(), StringComparison.OrdinalIgnoreCase)) return r;
             return ModularUIThemeGenerator.GuessRole(c);
         }
-        void OnGUI() => DrawBatchManager();
+        void OnGUI(){using(var theme=ModularUIEffects.EditorDesignerTheme.Open(this))DrawBatchManager();}
         public void DrawBatchManager()
         {
             if (dirty) Scan();
@@ -140,7 +143,7 @@ namespace ModularUIEffects
                             GUILayout.Label("Move to", EditorStyles.miniLabel, GUILayout.Width(48));
                             using (new EditorGUI.DisabledScope(options.Length == 0))
                             {
-                                int next = EditorGUILayout.Popup(0, labels, GUILayout.Width(Mathf.Clamp(EditorGUIUtility.currentViewWidth * 0.32f, 105f, 220f)));
+                                int next = ModularUIEffects.DesignerDropdown.Popup(0, labels, GUILayout.Width(Mathf.Clamp(EditorGUIUtility.currentViewWidth * 0.32f, 105f, 220f)));
                                 if (next > 0 && next <= options.Length)
                                 {
                                     pendingMembers = members;

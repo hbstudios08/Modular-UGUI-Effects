@@ -7,36 +7,21 @@ namespace ModularUISprites
     public sealed class ModularUISetupWindow : EditorWindow
     {
         Vector2 scroll;
-        int page;
-        ModularUIManager batch;
 
-        [MenuItem("Tools/Modular UI", false, 10)]
+        [MenuItem("ModularUI/Quick Start", false, 10)]
         public static void OpenGuide()
         {
-            var window = GetWindow<ModularUISetupWindow>("Modular UI");
-            window.page = 0;
+            var window = GetWindow<ModularUISetupWindow>("Quick Start");
             window.minSize = new Vector2(460, 390);
             window.Show();
         }
 
-        void OnEnable()
-        {
-            batch = CreateInstance<ModularUIManager>();
-            batch.hideFlags = HideFlags.HideAndDontSave;
-            batch.HostRepaint = Repaint;
-        }
-
-        void OnDisable()
-        {
-            if (batch) DestroyImmediate(batch);
-            batch = null;
-        }
-
         void OnGUI()
         {
-            page = GUILayout.Toolbar(page, new[] { "Quick Start", "Batch Manager" });
-            if (GUILayout.Button("Dev and Updates") && batch) ModularUIAgentsGuide.Open(batch);
-            if (page == 1 && batch) { batch.DrawBatchManager(); return; }
+            using(var theme=ModularUIEffects.EditorDesignerTheme.Open(this))DrawThemedGUI();
+        }
+        void DrawThemedGUI()
+        {
             scroll = EditorGUILayout.BeginScrollView(scroll);
             try { DrawGuide(); }
             finally { EditorGUILayout.EndScrollView(); }
@@ -54,6 +39,8 @@ namespace ModularUISprites
             EditorGUILayout.LabelField("Get started with Modular UI", EditorStyles.largeLabel);
             EditorGUILayout.HelpBox("Use one Modular UI Image component for baked masks, live effects and supported hybrid animations. Existing UI can be converted without replacing its artwork.", MessageType.Info);
             if (GUILayout.Button("Open Palette Generator / Starter UI")) EditorApplication.delayCall += () => EditorApplication.ExecuteMenuItem("GameObject/Modular UI/Palette Generator...");
+            if (ModularUIOptionalModules.Has("ModularUIEffects.ModularUIScreenBuilderWindow") && GUILayout.Button("Open Screen Builder")) EditorApplication.ExecuteMenuItem("ModularUI/Screen Builder");
+            if (ModularUIOptionalModules.Has("ModularUIEffects.MaterialSymbolWindow") && GUILayout.Button("Open Icon Library")) EditorApplication.ExecuteMenuItem("ModularUI/Icon Library");
             Step("1. Create reusable sprites and atlases", "Create the starter normal sprites and linear baked masks. Existing sprites are preserved. You can also use compatible atlases already in your project.");
             using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
             {

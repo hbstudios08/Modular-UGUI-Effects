@@ -28,41 +28,55 @@ namespace ModularUIEffects
         sealed class Entry {public Material material;public int users;}
         static readonly Dictionary<(Material,Color,float,float,float,float,float,float,float),Entry> Cache=new Dictionary<(Material,Color,float,float,float,float,float,float,float),Entry>();
         public Color FillColor {get=>GetComponent<TextMeshProUGUI>().color;set=>GetComponent<TextMeshProUGUI>().color=value;}
-        public void ApplyPreset(TextPalette value)
+        // Shared preset data for runtime, editor preview and plain-TMP fallback.
+        readonly struct PresetData
         {
-            palette=value;
-            appliedPalette=value;
-            if(value==TextPalette.Custom)return;
+            public readonly Color Fill,Outline;
+            public readonly float Width,Metal,Bevel,Position,Reflection,Shadow,Depth;
+            public PresetData(string fill,string outline,float width,float metal,float bevel,float position,float reflection,float shadow,float depth)
+            {
+                ColorUtility.TryParseHtmlString("#"+fill,out var c);Fill=c;
+                ColorUtility.TryParseHtmlString("#"+outline,out var o);Outline=o;
+                Width=width;Metal=metal;Bevel=bevel;Position=position;Reflection=reflection;Shadow=shadow;Depth=depth;
+            }
+        }
+        static bool TryPreset(TextPalette value,out PresetData data)
+        {
             switch(value)
             {
-                case TextPalette.Gold: SetPalette("E5B849","82501E",0.065f,0.850f,0.358f,0.480f,0.105f,0.300f,0.800f); break;
-                case TextPalette.Yellow: SetPalette("FFD957","8A5A12",0.065f,0.840f,0.340f,0.470f,0.110f,0.285f,0.780f); break;
-                case TextPalette.Silver: SetPalette("D5DDE8","505C70",0.065f,0.850f,0.303f,0.480f,0.105f,0.262f,0.800f); break;
-                case TextPalette.Bronze: SetPalette("C98B52","61351B",0.065f,0.765f,0.358f,0.480f,0.105f,0.338f,0.800f); break;
-                case TextPalette.Platinum: SetPalette("E8F3FF","637D95",0.065f,0.850f,0.248f,0.460f,0.105f,0.225f,0.600f); break;
-                case TextPalette.Amethyst: SetPalette("BA86F0","482263",0.065f,0.722f,0.303f,0.480f,0.105f,0.300f,0.800f); break;
-                case TextPalette.Emerald: SetPalette("55D991","175638",0.065f,0.722f,0.303f,0.480f,0.105f,0.300f,0.800f); break;
-                case TextPalette.Ruby: SetPalette("F15D79","701D35",0.065f,0.722f,0.303f,0.480f,0.105f,0.300f,0.800f); break;
-                case TextPalette.Sapphire: SetPalette("78B7FF","244D91",0.065f,0.722f,0.303f,0.480f,0.105f,0.300f,0.800f); break;
-                case TextPalette.RoyalPurple: SetPalette("D4A4FF","4A236D",0.065f,0.637f,0.330f,0.480f,0.105f,0.338f,0.800f); break;
-                case TextPalette.CoinGold: SetPalette("FFD05A","875018",0.065f,0.850f,0.275f,0.480f,0.105f,0.262f,0.600f); break;
-                case TextPalette.VictoryGold: SetPalette("FFE28A","92501B",0.065f,0.850f,0.468f,0.450f,0.105f,0.413f,1.200f); break;
-                case TextPalette.LightLabel: SetPalette("FFF3DA","26170A",0,0,0,.48f,.06f,0,0); break;
-                case TextPalette.DarkLabel: SetPalette("292017","150C05",0,0,0,.48f,.06f,0,0); break;
-                case TextPalette.Placeholder: SetPalette("CCC2B3","26170A",0,0,0,.48f,.06f,0,0); break;
-                case TextPalette.MetallicLabel: SetPalette("FFF3DA","26170A",.025f,.35f,.15f,.48f,.06f,0,0); break;
-                case TextPalette.DisabledGray: SetPalette("999999","454545",0.065f,0.000f,0.000f,0.480f,0.105f,0.150f,0.400f); break;
-                case TextPalette.MetallicBlack: SetPalette("343D49","080A10",.055f,.72f,.40f,.48f,.095f,.25f,.65f); break;
-                case TextPalette.LiquidGlass: SetPalette("D9F5FF","4C7891",.035f,.30f,.22f,.55f,.16f,.16f,.45f); break;
-                case TextPalette.FrostedGlass: SetPalette("253540","253540",0,0,0,.48f,.06f,0,0); break;
+                case TextPalette.Gold: data=new PresetData("E5B849","82501E",0.065f,0.850f,0.358f,0.480f,0.105f,0.300f,0.800f);return true;
+                case TextPalette.Yellow: data=new PresetData("FFD957","8A5A12",0.065f,0.840f,0.340f,0.470f,0.110f,0.285f,0.780f);return true;
+                case TextPalette.Silver: data=new PresetData("D5DDE8","505C70",0.065f,0.850f,0.303f,0.480f,0.105f,0.262f,0.800f);return true;
+                case TextPalette.Bronze: data=new PresetData("C98B52","61351B",0.065f,0.765f,0.358f,0.480f,0.105f,0.338f,0.800f);return true;
+                case TextPalette.Platinum: data=new PresetData("E8F3FF","637D95",0.065f,0.850f,0.248f,0.460f,0.105f,0.225f,0.600f);return true;
+                case TextPalette.Amethyst: data=new PresetData("BA86F0","482263",0.065f,0.722f,0.303f,0.480f,0.105f,0.300f,0.800f);return true;
+                case TextPalette.Emerald: data=new PresetData("55D991","175638",0.065f,0.722f,0.303f,0.480f,0.105f,0.300f,0.800f);return true;
+                case TextPalette.Ruby: data=new PresetData("F15D79","701D35",0.065f,0.722f,0.303f,0.480f,0.105f,0.300f,0.800f);return true;
+                case TextPalette.Sapphire: data=new PresetData("78B7FF","244D91",0.065f,0.722f,0.303f,0.480f,0.105f,0.300f,0.800f);return true;
+                case TextPalette.RoyalPurple: data=new PresetData("D4A4FF","4A236D",0.065f,0.637f,0.330f,0.480f,0.105f,0.338f,0.800f);return true;
+                case TextPalette.CoinGold: data=new PresetData("FFD05A","875018",0.065f,0.850f,0.275f,0.480f,0.105f,0.262f,0.600f);return true;
+                case TextPalette.VictoryGold: data=new PresetData("FFE28A","92501B",0.065f,0.850f,0.468f,0.450f,0.105f,0.413f,1.200f);return true;
+                case TextPalette.LightLabel: data=new PresetData("FFF3DA","26170A",0,0,0,.48f,.06f,0,0);return true;
+                case TextPalette.DarkLabel: data=new PresetData("292017","150C05",0,0,0,.48f,.06f,0,0);return true;
+                case TextPalette.Placeholder: data=new PresetData("CCC2B3","26170A",0,0,0,.48f,.06f,0,0);return true;
+                case TextPalette.MetallicLabel: data=new PresetData("FFF3DA","26170A",.025f,.35f,.15f,.48f,.06f,0,0);return true;
+                case TextPalette.DisabledGray: data=new PresetData("999999","454545",0.065f,0.000f,0.000f,0.480f,0.105f,0.150f,0.400f);return true;
+                case TextPalette.MetallicBlack: data=new PresetData("343D49","080A10",.055f,.72f,.40f,.48f,.095f,.25f,.65f);return true;
+                case TextPalette.LiquidGlass: data=new PresetData("D9F5FF","4C7891",.035f,.30f,.22f,.55f,.16f,.16f,.45f);return true;
+                case TextPalette.FrostedGlass: data=new PresetData("253540","253540",0,0,0,.48f,.06f,0,0);return true;
+                default:data=default;return false;
             }
-            Refresh();
         }
-        void SetPalette(string fill,string outline,float width,float metal,float bevel,float position,float reflection,float shadow,float depth)
+        public static Color PresetFillColor(TextPalette value,Color fallback)
+            => TryPreset(value,out var data)?data.Fill:fallback;
+        public void ApplyPreset(TextPalette value)
         {
-            if(ColorUtility.TryParseHtmlString("#"+fill,out var c))FillColor=c;
-            if(ColorUtility.TryParseHtmlString("#"+outline,out var o))outlineColor=o;
-            outlineWidth=width;metallicStrength=metal;bevelStrength=bevel;reflectionPosition=position;reflectionWidth=reflection;shadowStrength=shadow;shadowDepth=depth;
+            palette=value;appliedPalette=value;
+            if(!TryPreset(value,out var data))return;
+            FillColor=data.Fill;outlineColor=data.Outline;
+            outlineWidth=data.Width;metallicStrength=data.Metal;bevelStrength=data.Bevel;reflectionPosition=data.Position;
+            reflectionWidth=data.Reflection;shadowStrength=data.Shadow;shadowDepth=data.Depth;
+            Refresh();
         }
         [ContextMenu("Reapply Selected Palette")]
         void ReapplyPalette(){ApplyPreset(palette);}
@@ -97,6 +111,19 @@ namespace ModularUIEffects
             if(text!=null&&text.fontSharedMaterial==assigned&&source!=null)text.fontSharedMaterial=source;
             if(Cache.TryGetValue(key,out var entry)&&--entry.users==0){Cache.Remove(key);if(entry.material!=null){if(Application.isPlaying)Destroy(entry.material);else DestroyImmediate(entry.material);}}
             assigned=null;
+        }
+        /// <summary>Switch font assets without retaining the old cached SDF material/atlas.</summary>
+        public void SetFontAsset(TMP_FontAsset font)
+        {
+            if(!font)throw new ArgumentNullException(nameof(font));
+            if(text==null)text=GetComponent<TextMeshProUGUI>();
+            Release();
+            source=null;
+            text.font=font;
+            text.fontSharedMaterial=font.material;
+            text.havePropertiesChanged=true;
+            Refresh();
+            text.SetAllDirty();
         }
         public void Refresh()
         {

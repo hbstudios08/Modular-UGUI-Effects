@@ -28,7 +28,6 @@ namespace ModularUISprites
             foreach (string path in AssetDatabase.GetAllAssetPaths().Where(p => p.EndsWith(".json", StringComparison.OrdinalIgnoreCase)).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
             {
                 string category = path.IndexOf("/Resources/ModularUI/Presets/",StringComparison.OrdinalIgnoreCase)>=0 ? "Effects" :
-                    path.IndexOf("/Resources/ModularUI/Particles/",StringComparison.OrdinalIgnoreCase)>=0 ? "Particles" :
                     path.IndexOf("/ModularUI/GeneratorPresets/",StringComparison.OrdinalIgnoreCase)>=0 || path.IndexOf("/UISpriteGenerator/Presets/",StringComparison.OrdinalIgnoreCase)>=0 || path.IndexOf("/Resources/ModularUI/GeneratorPresets/",StringComparison.OrdinalIgnoreCase)>=0 ? "Generator" : null;
                 if(category!=null)
                 {
@@ -175,8 +174,7 @@ namespace ModularUISprites
             }
             if(!string.IsNullOrEmpty(probe.id) && !string.IsNullOrEmpty(probe.shape))
             {
-                var p=new ParticleSettings();JsonUtility.FromJsonOverwrite(json,p);
-                var r=Clone(current);r.name=name;r.effectJson=EffectPresetData.Write(new SpriteEffectModule[]{new ParticleEffect{settings=p}});return r;
+                throw new ArgumentException("Particle presets belong to the Modular UI Particles component.");
             }
             if(!string.IsNullOrEmpty(probe.shape) && probe.width>0 && probe.height>0)
             {
@@ -184,7 +182,7 @@ namespace ModularUISprites
                 if(!string.IsNullOrWhiteSpace(r.effectJson))EffectPresetData.Read(r.effectJson);
                 return r;
             }
-            throw new ArgumentException("Not a generator, effect or particle preset.");
+            throw new ArgumentException("Not a generator or effect preset.");
         }
         static SpriteRecipe Clone(SpriteRecipe r) => JsonUtility.FromJson<SpriteRecipe>(JsonUtility.ToJson(r??new SpriteRecipe()));
     }

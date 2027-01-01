@@ -1,0 +1,7 @@
+# Modular UI Animator
+
+Start with ModularUIAnimator.cs. This independent uGUI component animates RectTransform scale, anchored position, rotation and optional CanvasGroup alpha using one coroutine per running animation. No Update, AnimatorController, material, shader or package dependency. Manual is the default trigger. Button trigger subscribes to the same object's Button.onClick (including keyboard submission); other objects can use a UnityEvent or C#.
+
+Play/PlayIn restores any previous pose and starts from the authored baseline; PlayOut retains the reverse end pose until Stop or re-entry; PlayOutAndHide deactivates only after the animation, restoring the baseline on disable. No exit animation can run after SetActive(false). Use PlayOutAndHide instead. Exit never loops. Infinite looping runs until Stop or disable and does not invoke completion. Nonlooping completion invokes OnCompleted once. Fade creates a CanvasGroup at runtime only when needed; existing alpha and input flags are preserved/restored. Use child wrappers for motion on layout-driven objects, and avoid competing animations on the same channels.
+
+Editor/Animation owns the Inspector, menu, and validation. Preview is Play Mode only; do not write saved poses during edit mode. Runtime and inspector must preserve existing serialized names and enum ordering. Test in Built-in and SRP without changing the renderer. No automatic installation into scenes or prefabs.

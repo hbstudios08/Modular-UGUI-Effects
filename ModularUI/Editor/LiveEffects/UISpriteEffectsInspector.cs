@@ -13,7 +13,6 @@ namespace ModularUIEffects
         string[] effectPresetsCache;
         bool renderOpen, actionsOpen;
         static string[] FindEffectPresets() => FindPresets("Presets");
-        static string[] FindParticlePresets() => FindPresets("Particles");
         static string[] FindPresetPaths(string folder)
         {
             string marker = "/Resources/ModularUI/" + folder + "/";
@@ -43,9 +42,7 @@ namespace ModularUIEffects
             }
         }
 
-        string selectedParticlePreset;
-        string[] particlePresetsCache;
-        void RefreshPresets() { particlePresetsCache = null; effectPresetsCache = null; Repaint(); }
+        void RefreshPresets() { effectPresetsCache = null; Repaint(); }
         UISpriteEffects Effects => (UISpriteEffects)target;
 
         void OnEnable() { EditorApplication.update += Tick; EditorApplication.projectChanged += RefreshPresets; }
@@ -59,6 +56,16 @@ namespace ModularUIEffects
 
         public override void OnInspectorGUI()
         {
+            var legacyParticles=targets.OfType<UISpriteEffects>().Where(e=>e.Get<ParticleEffect>()!=null).ToArray();
+            if(legacyParticles.Length>0)
+            {
+                EditorGUILayout.HelpBox("Legacy particles are retained for compatibility. Move them to Modular UI Particles to edit their settings independently.",MessageType.Info);
+                if(GUILayout.Button("Move Legacy Particles to Separate Component"))
+                {
+                    ParticleComponentMigration.Move(legacyParticles);
+                    return;
+                }
+            }
             string current = Effects.CurrentPreset;
             foreach (var obj in targets)
                 if (((UISpriteEffects)obj).CurrentPreset != current) { current = "Mixed"; break; }
@@ -107,6 +114,7 @@ namespace ModularUIEffects
             {
                 var p=list.GetArrayElementAtIndex(i);
                 var module=p.managedReferenceValue as SpriteEffectModule;
+                if(module is ParticleEffect)continue;
                 using(new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
                     var enabled=p.FindPropertyRelative("enabled");
@@ -162,11 +170,6 @@ namespace ModularUIEffects
                 list.DeleteArrayElementAtIndex(remove);
                 if(list.arraySize==before)list.DeleteArrayElementAtIndex(remove);
             }
-            if (Effects.Get<ParticleEffect>() != null)
-            {
-                EditorGUILayout.PropertyField(serializedObject.FindProperty("particleTextureOverride"),
-                    new GUIContent("Particle Texture Override", "Optional Texture2D. Leave empty to use the preset texture."));
-            }
             if (Effects.Get<LiquidGlassEffect>() != null)
             {
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("glassBackdrop"),new GUIContent("Glass Backdrop", "Optional matching background texture or RenderTexture. Empty uses translucent styling without refraction."));
@@ -175,28 +178,6 @@ namespace ModularUIEffects
             bool changed=EditorGUI.EndChangeCheck();
             if(serializedObject.ApplyModifiedProperties() || changed || remove>=0) Effects.Refresh();
             if(GUILayout.Button("Add effect module")) AddMenu();
-            if(Effects.Get<ParticleEffect>()!=null)
-            {
-                using(new EditorGUILayout.HorizontalScope())
-                {
-                    var particlePresets = particlePresetsCache ?? (particlePresetsCache = FindParticlePresets());
-                    if (particlePresets.Length == 0)
-                    {
-                        EditorGUILayout.LabelField("No particle presets found");
-                    }
-                    else
-                    {
-                        int index = Array.IndexOf(particlePresets, selectedParticlePreset);
-                        if (index < 0)
-                            index = Array.IndexOf(particlePresets, Effects.Get<ParticleEffect>().settings?.id);
-                        index = EditorGUILayout.Popup(Mathf.Max(0, index), particlePresets);
-                        selectedParticlePreset = particlePresets[index];
-                        if (GUILayout.Button("Load particles"))
-                            Edit("Load particles", () => Effects.PlayParticles(selectedParticlePreset));
-                    }
-                    if(GUILayout.Button("Restart")) Effects.RestartParticles();
-                }
-            }
             EditorGUILayout.Space();
             actionsOpen=EditorGUILayout.Foldout(actionsOpen,"Advanced Effect Tools",true);
             if(actionsOpen)
@@ -266,7 +247,7 @@ namespace ModularUIEffects
             if(GUILayout.Button("Restore Dynamic All")) UIEffectsOptimization.RestoreAll(selection);
             EditorGUILayout.LabelField("Multi-selection — " + selection.Length + " objects", EditorStyles.boldLabel);
             serializedObject.Update();
-            foreach (string field in new[] { "previewInEditor", "animateInEditor", "useUnscaledTime", "expandSimpleMesh", "effectScalingMode", "useVertexGradient", "useCachedEdgeField", "edgeRenderingMode", "useGpuShine", "useSharedEffectMaterials", "synchronizeGpuShine", "startupPreset", "particleTextureOverride", "glassBackdrop" })
+            foreach (string field in new[] { "previewInEditor", "animateInEditor", "useUnscaledTime", "expandSimpleMesh", "effectScalingMode", "useVertexGradient", "useCachedEdgeField", "edgeRenderingMode", "useGpuShine", "useSharedEffectMaterials", "synchronizeGpuShine", "startupPreset", "glassBackdrop" })
                 EditorGUILayout.PropertyField(serializedObject.FindProperty(field), field=="expandSimpleMesh" ? new GUIContent("Expand Effect Mesh") : new GUIContent(ObjectNames.NicifyVariableName(field)));
             if (selection.All(e => e.IsTextTarget)) EditorGUILayout.PropertyField(serializedObject.FindProperty("tmpShaderOverride"));
             if (selection.All(e => !e.IsTextTarget)) EditorGUILayout.PropertyField(serializedObject.FindProperty("shaderOverride"));
@@ -299,7 +280,7 @@ namespace ModularUIEffects
             }
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Bulk module actions", EditorStyles.boldLabel);
-            var types = TypeCache.GetTypesDerivedFrom<SpriteEffectModule>().Where(t => !t.IsAbstract && !t.ContainsGenericParameters && t.GetConstructor(Type.EmptyTypes) != null && t.IsSerializable).OrderBy(t => t.Name).ToArray();
+            var types = TypeCache.GetTypesDerivedFrom<SpriteEffectModule>().Where(t => t!=typeof(ParticleEffect) && !t.IsAbstract && !t.ContainsGenericParameters && t.GetConstructor(Type.EmptyTypes) != null && t.IsSerializable).OrderBy(t => t.Name).ToArray();
             if (GUILayout.Button("Add effect module to all"))
             {
                 var menu = new GenericMenu();
@@ -325,15 +306,6 @@ namespace ModularUIEffects
                     if (GUILayout.Button("Remove", GUILayout.Width(65))) EditMultiple("Remove module", e => { e.modules?.RemoveAll(m => m != null && m.GetType() == t); e.Refresh(); });
                 }
             }
-            var particles = particlePresetsCache ?? (particlePresetsCache = FindParticlePresets());
-            if (particles.Length > 0)
-            {
-                EditorGUILayout.Space();
-                EditorGUILayout.LabelField("Particle presets", EditorStyles.boldLabel);
-                int index = EditorGUILayout.Popup(Mathf.Max(0, Array.IndexOf(particles, selectedParticlePreset)), particles);
-                selectedParticlePreset = particles[index];
-                if (GUILayout.Button("Load particles to all")) EditMultiple("Load particles", e => { if (!e.PlayParticles(selectedParticlePreset)) throw new InvalidOperationException("Particle preset could not be loaded."); });
-            }
             if (GUILayout.Button("Restart animations")) EditMultiple("Restart animations", e => e.RestartAnimation());
             if (GUILayout.Button("Reset effects on all") && EditorUtility.DisplayDialog("Reset effects", "Reset every selected component?", "Reset", "Cancel")) EditMultiple("Reset effects", e => e.ResetEffects());
             EditorGUILayout.HelpBox("Presets replace effect modules. To edit individual module values, edit one object, then select the others and copy the active object's effects. Texture overrides and other component settings are edited separately above.", MessageType.Info);
@@ -347,7 +319,7 @@ namespace ModularUIEffects
         void AddMenu()
         {
             var menu=new GenericMenu();
-            foreach(var type in TypeCache.GetTypesDerivedFrom<SpriteEffectModule>().Where(t=>!t.IsAbstract && !t.ContainsGenericParameters && t.GetConstructor(Type.EmptyTypes)!=null && t.IsSerializable).OrderBy(t=>t.Name))
+            foreach(var type in TypeCache.GetTypesDerivedFrom<SpriteEffectModule>().Where(t=>t!=typeof(ParticleEffect) && !t.IsAbstract && !t.ContainsGenericParameters && t.GetConstructor(Type.EmptyTypes)!=null && t.IsSerializable).OrderBy(t=>t.Name))
             {
                 var selected=type;
                 string label=ObjectNames.NicifyVariableName(selected.Name);

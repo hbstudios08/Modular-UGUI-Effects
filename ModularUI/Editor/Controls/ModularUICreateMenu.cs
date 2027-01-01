@@ -13,7 +13,9 @@ namespace ModularUIEffects
 {
     internal sealed partial class ModularUICreateMenu : EditorWindow
     {
-        enum Control { Button, Panel, Dropdown, InputField, Toggle, Slider, ProgressBar, ScrollView, Text }
+        internal static bool ScreenBuildAllowed => !EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isCompiling && !EditorApplication.isUpdating && PrefabStageUtility.GetCurrentPrefabStage()==null;
+
+        enum Control { Button, Panel, Dropdown, InputField, Toggle, Slider, ProgressBar, ScrollView, Text, Image }
         const string PaletteKey = "ModularUI.Create.Palette";
         static readonly BakedPalette[] Palettes = Enum.GetValues(typeof(BakedPalette)).Cast<BakedPalette>().Where(p => p != BakedPalette.Custom).ToArray();
         static BakedPalette Palette
@@ -33,18 +35,23 @@ namespace ModularUIEffects
         }
         void OnGUI()
         {
+            using(var theme=ModularUIEffects.EditorDesignerTheme.Open(this))DrawThemedGUI();
+        }
+        void DrawThemedGUI()
+        {
             EditorGUILayout.LabelField("Create Styled UI", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox("Choose a palette and a functional uGUI control. Quick creation menu commands reuse the selected palette.", MessageType.Info);
             var p = Palette;
-            int index = EditorGUILayout.Popup("Palette", Array.IndexOf(Palettes,p), Palettes.Select(x=>ObjectNames.NicifyVariableName(x.ToString())).ToArray());
+            int index = ModularUIEffects.DesignerDropdown.Popup("Palette", Array.IndexOf(Palettes,p), Palettes.Select(x=>ObjectNames.NicifyVariableName(x.ToString())).ToArray());
             Palette = Palettes[index];
             var custom=ModularUIThemeGenerator.DefaultPalette();
             if(custom!=null){EditorGUILayout.LabelField("Custom default",custom.name);if(GUILayout.Button("Use built-in palette instead"))ModularUIThemeGenerator.SetDefault(null);}
-            control = (Control)EditorGUILayout.EnumPopup("Control",control);
+            control = (Control)ModularUIEffects.DesignerDropdown.EnumPopup("Control",control);
             parent = (GameObject)EditorGUILayout.ObjectField("Parent (optional)",parent,typeof(GameObject),true);
             if(GUILayout.Button("Create",GUILayout.Height(30)) && Create(control,parent)) Close();
         }
         static GameObject Context(MenuCommand c) => c.context as GameObject ?? Selection.activeGameObject;
+        [MenuItem("GameObject/Modular UI/Create Image", false, 19)] static void ImageMenu(MenuCommand c)=>Create(Control.Image,Context(c));
         [MenuItem("GameObject/Modular UI/Button", false, 20)] static void ButtonMenu(MenuCommand c)=>Create(Control.Button,Context(c));
         public static void TextMenu(MenuCommand command)
         {
@@ -75,6 +82,7 @@ namespace ModularUIEffects
             {
                 switch(c)
                 {
+                    case Control.Image: return Mask("Rectangle") && Normal("Rectangle");
                     case Control.Button: return Mask("SoftButton");
                     case Control.Panel: return Mask("SoftPanel");
                     case Control.Dropdown: return Mask("InputField") && Mask("SoftPanel") && Mask("SoftButton") && Mask("Rectangle") && Mask("DropdownArrow") && Mask("Checkmark") && Normal("Rectangle") && Normal("RoundedRectangle") && Normal("Circle");
@@ -106,9 +114,9 @@ namespace ModularUIEffects
                 if(!assets.Complete(kind)){EditorUtility.DisplayDialog("Missing UI Shapes","Required shapes are still unavailable. Check atlas generation in the Console, then try again.","OK");return false;}
             }
             var palette=Palette;
-            foreach(var role in kind==Control.Text?Array.Empty<string>():new[]{"Button","Panel","Input"})
+            foreach(var role in kind==Control.Text?Array.Empty<string>():kind==Control.Image?new[]{"Panel"}:new[]{"Button","Panel","Input"})
                 if(!ModularPresetLibrary.LoadTintStyle(palette+role)){EditorUtility.DisplayDialog("Missing Tint Style",palette+role+" could not be loaded.","OK");return false;}
-            if(kind!=Control.Panel && kind!=Control.ProgressBar && kind!=Control.Slider && kind!=Control.ScrollView && !TMP_Settings.defaultFontAsset)
+            if(kind!=Control.Image && kind!=Control.Panel && kind!=Control.ProgressBar && kind!=Control.Slider && kind!=Control.ScrollView && !TMP_Settings.defaultFontAsset)
             {EditorUtility.DisplayDialog("TextMeshPro Setup","Import TMP Essential Resources first so the created controls have a default font.","OK");return false;}
             Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Create Modular UI "+kind);
             GameObject root=null;
@@ -122,7 +130,7 @@ namespace ModularUIEffects
                 foreach (var label in root.GetComponentsInChildren<TextMeshProUGUI>(true))
                     StyleBakedText(label, metallicLabels,palette);
                 if(custom!=null) ApplyGeneratedPalette(root,custom,false,palette);
-                if(kind!=Control.Panel && kind!=Control.ProgressBar && kind!=Control.Text)EnsureEventSystem(target.gameObject.scene);
+                if(kind!=Control.Image && kind!=Control.Panel && kind!=Control.ProgressBar && kind!=Control.Text)EnsureEventSystem(target.gameObject.scene);
                 Selection.activeGameObject=root;
                 EditorSceneManager.MarkSceneDirty(root.scene);
                 Undo.CollapseUndoOperations(group);
@@ -351,6 +359,7 @@ namespace ModularUIEffects
         {
             switch(c)
             {
+                case Control.Image: return BuildImage(parent,a,p);
                 case Control.Text: return BuildText(parent,a,p);
                 case Control.Button: return BuildButton(parent,a,p);
                 case Control.Panel: return BuildPanel(parent,a,p,framed);

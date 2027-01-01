@@ -18,10 +18,13 @@ namespace ModularUIEffects
             "Implement or refine an effect in the appropriate Baked, Live or Hybrid pipeline. Verify disabled state, shader integration, inspector, preview/export and performance.",
             "Add an independent module using the appropriate runtime or generator interface. Register it where required, expose settings, preserve serialization and test its lifecycle."
         };
+        [MenuItem("ModularUI/Dev and Updates", false, 60)]
+        public static void Open() => Open(null);
+
         public static void Open(ModularUIManager owner)
         {
             var window = GetWindow<ModularUIAgentsGuide>("Dev and Updates");
-            var script = MonoScript.FromScriptableObject(owner);
+            var script = MonoScript.FromScriptableObject(owner ? (ScriptableObject)owner : window);
             var path = AssetDatabase.GetAssetPath(script);
             window.guidePath = FindRootGuide(path);
             window.minSize = new Vector2(440, 420);
@@ -50,13 +53,17 @@ namespace ModularUIEffects
             guide = ""; error = "";
             try
             {
-                if (string.IsNullOrEmpty(guidePath)) throw new IOException("Open Dev and Updates from Tools/Modular UI to locate the guide.");
+                if (string.IsNullOrEmpty(guidePath)) throw new IOException("Open Dev and Updates from ModularUI to locate the guide.");
                 guide = File.ReadAllText(Path.GetFullPath(guidePath));
                 if (string.IsNullOrWhiteSpace(guide)) throw new IOException("AGENTS.md is empty.");
             }
             catch (Exception e) { error = e.Message; }
         }
         void OnGUI()
+        {
+            using(var theme=ModularUIEffects.EditorDesignerTheme.Open(this))DrawThemedGUI();
+        }
+        void DrawThemedGUI()
         {
             EditorGUILayout.LabelField("Updates", EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Back up the existing atlas folder and create missing reusable shapes. Existing sprites, scene references, prefabs and custom presets are retained.", EditorStyles.wordWrappedLabel);
@@ -66,6 +73,16 @@ namespace ModularUIEffects
                     EditorApplication.delayCall += ModularUISafeMigration.Run;
                 if (GUILayout.Button(new GUIContent("Optimize Sliced Outlines (Open Scene/Prefab)", "Only the active scene or current Prefab Mode contents. No project-wide loading.")))
                     EditorApplication.delayCall += ModularUIOutlineMigration.Run;
+            }
+            EditorGUILayout.Space(10);
+            EditorGUILayout.LabelField("Validation", EditorStyles.boldLabel);
+            using (new EditorGUI.DisabledScope(EditorApplication.isCompiling || EditorApplication.isUpdating))
+            {
+                if (ModularUIOptionalModules.Has("ModularUISprites.AnimatorValidation") && GUILayout.Button("Validate UI Animator"))
+                    EditorApplication.delayCall += () => ModularUIOptionalModules.Validate("ModularUISprites.AnimatorValidation");
+                using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+                    if (ModularUIOptionalModules.Has("ModularUIEffects.ParticleValidation") && GUILayout.Button("Validate UI Particles"))
+                        EditorApplication.delayCall += () => ModularUIOptionalModules.Validate("ModularUIEffects.ParticleValidation");
             }
             EditorGUILayout.Space(10);
             EditorGUILayout.LabelField("Developer Guide", EditorStyles.boldLabel);

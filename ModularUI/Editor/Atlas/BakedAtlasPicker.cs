@@ -95,7 +95,7 @@ namespace ModularUIEffects
                 {
                     var paths = catalog.Keys.OrderBy(p => p).ToArray();
                     int index = Array.IndexOf(paths, selectedPath);
-                    int next = EditorGUILayout.Popup("Atlas", Mathf.Max(0, index), paths.Select(p => p.Substring(p.LastIndexOf('/') + 1) + (paths.Count(other => other.Substring(other.LastIndexOf('/') + 1) == p.Substring(p.LastIndexOf('/') + 1)) > 1 ? " — " + p : "")).ToArray());
+                    int next = ModularUIEffects.DesignerDropdown.Popup("Atlas", Mathf.Max(0, index), paths.Select(p => p.Substring(p.LastIndexOf('/') + 1) + (paths.Count(other => other.Substring(other.LastIndexOf('/') + 1) == p.Substring(p.LastIndexOf('/') + 1)) > 1 ? " — " + p : "")).ToArray());
                     bool atlasChanged = paths[next] != selectedPath;
                     selectedPath = paths[next];
                     var sprites = catalog[selectedPath];
